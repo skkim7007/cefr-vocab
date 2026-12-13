@@ -1226,7 +1226,7 @@ document.addEventListener('keydown', e=>{
   }
 });
 /* ---------- 로그인 · 구글 시트 저장 (GitHub 주소에서만 사용) ---------- */
-const API = '';   /* 앱스 스크립트 웹 앱 주소(…/exec) */
+const API = 'https://script.google.com/macros/s/AKfycbxUFn4aL9aYwg3U0oP5ws6Om612tv5mroahiItBXjCt1-mZSwgeiFqD0ob_v0LcGgQH/exec';   /* 앱스 스크립트 웹 앱 주소(…/exec) */
 const AUTHKEY = 'cefr-vocab-auth-v1';
 const USE_SERVER = !!API && /github\.io$/.test(location.hostname);
 const SYNCKEYS = {hist:KEY, nb:NBKEY, known:KNKEY, seen:SEENKEY, days:DAYKEY};

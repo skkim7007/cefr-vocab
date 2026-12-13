@@ -2,8 +2,8 @@
  * CEFR 어휘력 체크 — 학생 기록 저장 서버 (Google Apps Script)
  *
  * 설치
- *  1. 새 구글 시트를 만들고 [확장 프로그램] > [Apps Script]를 엽니다.
- *  2. 이 파일 내용을 Code.gs에 통째로 붙여넣고 저장합니다.
+ *  1. 기록을 저장할 구글 시트를 만들고, 아래 SHEET_ID에 그 시트의 ID를 넣습니다.
+ *  2. script.google.com 에서 새 프로젝트를 만들고 이 파일 내용을 Code.gs에 붙여넣고 저장합니다.
  *  3. [배포] > [새 배포] > 유형: 웹 앱
  *     - 다음 사용자 인증 정보로 실행: 나
  *     - 액세스 권한이 있는 사용자: 모든 사용자
@@ -22,12 +22,17 @@
  *    (기록은 그대로 남아요.)
  */
 
+// 기록을 저장할 구글 시트의 ID (시트 주소의 /d/ 와 /edit 사이)
+const SHEET_ID = '1Lel3Ttd9Fib2l9v6pXgJu0gFGQtQF8THwgVHmCWdxmk';
 const SHEET_USERS = '학생';
 const SHEET_RESULTS = '진단결과';
 const USER_HEAD = ['아이디', '비밀번호(암호화)', 'salt', '로그인 토큰', '가입일', '마지막 접속',
   '최근 등급', '추정 어휘 수', '진단 횟수', '외운 단어 수', '오답 노트 단어 수', '학습 데이터'];
 const RESULT_HEAD = ['일시', '아이디', '종류', '등급', '추정 어휘 수'];
 const C = { id: 0, hash: 1, salt: 2, token: 3, created: 4, seen: 5, badge: 6, est: 7, tests: 8, known: 9, nb: 10, data: 11 };
+
+// 처음 한 번 실행하면 권한을 허용하고 '학생', '진단결과' 시트를 만들어요.
+function setup() { users(); results(); }
 
 function doGet() {
   return out({ ok: true, app: 'cefr-vocab' });
@@ -151,7 +156,7 @@ function hash(salt, pw) {
 function parse(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 
 function sheet(name, head) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(name);
   if (!sh) {
     sh = ss.insertSheet(name);

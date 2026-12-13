@@ -141,8 +141,10 @@ h1.hero-t em{font-style:normal;background:var(--spec) 0 92%/100% .3em no-repeat;
 .lgmsg.ok{color:var(--muted)}
 .lgswitch{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:10px;padding:14px 16px;border-radius:14px;border:1.5px dashed var(--line);font-size:15px;color:var(--text)}
 .lgswitch #lg-switch{border-color:var(--text)}
-.lgguest{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:13px;color:var(--muted)}
-.lgguest .link{font-size:14.5px;font-weight:600;color:var(--text)}
+.lgguest{margin-top:0;justify-content:space-between}
+.lgguest .lgq{display:grid;gap:3px}
+.lgguest .lgq b{font-size:15px}
+.lgguest .lgq span{font-size:13.5px;color:var(--muted)}
 .acct{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:-6px 0 22px;font-size:13.5px;color:var(--muted)}
 .acct b{color:var(--text)}
 .acct .sync{font:500 12px var(--mono)}
@@ -203,7 +205,7 @@ h1.hero-t em{font-style:normal;background:var(--spec) 0 92%/100% .3em no-repeat;
     <div class="lgmsg" id="lg-msg" aria-live="polite"></div>
     <div class="row"><button class="btn" id="lg-go" type="submit">로그인</button></div>
     <p class="lgswitch" id="lg-switch-wrap"><span id="lg-switch-q">처음이에요?</span> <button type="button" class="btn ghost small" id="lg-switch">새 아이디 만들기</button></p>
-    <div class="lgguest" id="lg-guest-wrap"><button type="button" class="link" id="lg-guest">아이디 없이 바로 학습하기</button><span>기록은 이 기기에만 저장되고 선생님께 전달되지 않아요.</span></div>
+    <div class="lgswitch lgguest" id="lg-guest-wrap"><div class="lgq"><b>아이디 없이 해 볼래요?</b><span>기록은 이 기기에만 저장되고 선생님께 전달되지 않아요.</span></div><button type="button" class="btn ghost small" id="lg-guest">아이디 없이 바로 학습하기</button></div>
     <p class="lghint">비밀번호를 잊어버렸으면 선생님께 말씀드리세요. 선생님이 초기화해 줄 수 있어요.</p>
   </form>
   <form class="lgform" id="lg-clsstep" hidden novalidate>

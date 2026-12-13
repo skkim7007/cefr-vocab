@@ -128,7 +128,8 @@ h1.hero-t em{font-style:normal;background:var(--spec) 0 92%/100% .3em no-repeat;
 @media (max-width:560px){.ladder{grid-template-columns:repeat(3,1fr);gap:22px 12px}.rung{margin-bottom:0!important}.mode{padding:16px;column-gap:12px}.mdesc{font-size:13px}}
 </style>
 <style>
-#v-login{max-width:520px}
+#v-login{max-width:none}
+#v-login .lgform{max-width:560px}
 .lgform{display:grid;gap:14px;margin-top:26px}
 .lgform label{display:grid;gap:7px;font:600 14px var(--body)}
 .lgform input{font:500 17px var(--body);padding:13px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--text);width:100%}
@@ -149,7 +150,7 @@ h1.hero-t em{font-style:normal;background:var(--spec) 0 92%/100% .3em no-repeat;
   <p class="lead" id="lg-lead">로그인하면 진단 기록, 오답 노트, 외운 단어가 저장돼서 어느 크롬북에서든 이어서 할 수 있어요.</p>
   <div class="warn" role="note"><b>꼭 읽어 주세요.</b> 여기서 만드는 아이디와 비밀번호는 선생님의 구글 시트에 저장되고, 선생님이 관리해요. <b>평소에 쓰는 아이디나 비밀번호(구글·게임·SNS 등)는 절대 쓰지 마세요.</b> 이 앱에서만 쓸 새 비밀번호를 만들어 주세요.</div>
   <form class="lgform" id="lg-form" autocomplete="off" novalidate>
-    <label>아이디<input id="lg-id" type="text" inputmode="text" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="예: 귀여운달팽이"><span class="lghint">나만 기억하기 쉬운 별명으로 만들어 주세요. 띄어쓰기 없이 2~20자로 써요. 실제 이름이나 학번은 넣지 않아도 돼요.</span></label>
+    <label>아이디<input id="lg-id" type="text" inputmode="text" autocapitalize="off" spellcheck="false" maxlength="8" placeholder="예: 귀여운달팽이"><span class="lghint">나만 기억하기 쉬운 별명으로 만들어 주세요. 띄어쓰기 없이 2~8자로 써요.</span></label>
     <label>비밀번호<input id="lg-pw" type="password" maxlength="30" autocomplete="new-password" placeholder="4자 이상"></label>
     <label id="lg-pw2-wrap" hidden>비밀번호 확인<input id="lg-pw2" type="password" maxlength="30" autocomplete="new-password" placeholder="한 번 더 입력"></label>
     <div class="lgmsg" id="lg-msg" aria-live="polite"></div>
@@ -1287,13 +1288,13 @@ function forceLogin(msg){
   setMode(false); show('v-login');
   if (msg){ $('lg-msg').textContent = msg; }
 }
-const LGERR = {bad_id:'아이디는 띄어쓰기 없이 2~20자로 만들어 주세요.', bad_pw:'비밀번호는 4~30자로 만들어 주세요.', exists:'이미 있는 아이디예요. 다른 아이디를 쓰거나, 내 아이디라면 로그인해 주세요.',
+const LGERR = {bad_id:'아이디는 띄어쓰기 없이 2~8자로 만들어 주세요.', bad_pw:'비밀번호는 4~30자로 만들어 주세요.', exists:'이미 있는 아이디예요. 다른 아이디를 쓰거나, 내 아이디라면 로그인해 주세요.',
   no_user:'없는 아이디예요. 철자를 확인하거나 새 아이디를 만들어 주세요.', wrong_pw:'비밀번호가 맞지 않아요. 잊어버렸으면 선생님께 말씀드리세요.', busy:'사람이 많아서 잠시 막혔어요. 조금 뒤 다시 눌러 주세요.'};
 async function submitLogin(e){
   e.preventDefault();
   const id = $('lg-id').value.trim(), pw = $('lg-pw').value, msg = $('lg-msg');
   msg.className = 'lgmsg';
-  if (id.length < 2 || id.length > 20 || /\s/.test(id)){ msg.textContent = LGERR.bad_id; return; }
+  if (id.length < 2 || id.length > (signupMode ? 8 : 20) || /\s/.test(id)){ msg.textContent = LGERR.bad_id; return; }
   if (pw.length < 4){ msg.textContent = LGERR.bad_pw; return; }
   if (signupMode && pw !== $('lg-pw2').value){ msg.textContent = '비밀번호 확인이 달라요. 다시 입력해 주세요.'; return; }
   const go = $('lg-go'); go.disabled = true; msg.className = 'lgmsg ok'; msg.textContent = '확인하는 중…';

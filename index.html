@@ -127,7 +127,40 @@ h1.hero-t em{font-style:normal;background:var(--spec) 0 92%/100% .3em no-repeat;
 .hist td:nth-child(2){font:600 14px var(--mono)}
 @media (max-width:560px){.ladder{grid-template-columns:repeat(3,1fr);gap:22px 12px}.rung{margin-bottom:0!important}.mode{padding:16px;column-gap:12px}.mdesc{font-size:13px}}
 </style>
+<style>
+#v-login{max-width:520px}
+.lgform{display:grid;gap:14px;margin-top:26px}
+.lgform label{display:grid;gap:7px;font:600 14px var(--body)}
+.lgform input{font:500 17px var(--body);padding:13px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--text);width:100%}
+.lgform input:focus{outline:none;border-color:var(--text)}
+.lghint{font:400 13px var(--body);color:var(--muted)}
+.warn{margin-top:24px;padding:16px 18px;border-radius:14px;border:1.5px solid color-mix(in srgb,var(--c-b2) 55%,var(--line));background:color-mix(in srgb,var(--c-b2) 7%,var(--surface));font-size:14.5px;line-height:1.65}
+.warn b{color:var(--c-b2)}
+.lgmsg{min-height:22px;font-size:14.5px;color:var(--c-b2)}
+.lgmsg.ok{color:var(--muted)}
+.lgswitch{margin-top:6px;font-size:14.5px;color:var(--muted)}
+.acct{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:-6px 0 22px;font-size:13.5px;color:var(--muted)}
+.acct b{color:var(--text)}
+.acct .sync{font:500 12px var(--mono)}
+</style>
+<section id="v-login" hidden>
+  <p class="kicker" id="lg-kicker">로그인</p>
+  <h2 class="rvh" id="lg-title">아이디로 들어가기</h2>
+  <p class="lead" id="lg-lead">로그인하면 진단 기록, 오답 노트, 외운 단어가 저장돼서 어느 크롬북에서든 이어서 할 수 있어요.</p>
+  <div class="warn" role="note"><b>꼭 읽어 주세요.</b> 여기서 만드는 아이디와 비밀번호는 선생님의 구글 시트에 저장되고, 선생님이 관리해요. <b>평소에 쓰는 아이디나 비밀번호(구글·게임·SNS 등)는 절대 쓰지 마세요.</b> 이 앱에서만 쓸 새 비밀번호를 만들어 주세요.</div>
+  <form class="lgform" id="lg-form" autocomplete="off" novalidate>
+    <label>아이디<input id="lg-id" type="text" inputmode="text" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="예: 20315김민지"><span class="lghint">학번과 이름처럼 선생님이 알아볼 수 있게 만들어 주세요. 띄어쓰기 없이 2~20자.</span></label>
+    <label>비밀번호<input id="lg-pw" type="password" maxlength="30" autocomplete="new-password" placeholder="4자 이상"></label>
+    <label id="lg-pw2-wrap" hidden>비밀번호 확인<input id="lg-pw2" type="password" maxlength="30" autocomplete="new-password" placeholder="한 번 더 입력"></label>
+    <div class="lgmsg" id="lg-msg" aria-live="polite"></div>
+    <div class="row"><button class="btn" id="lg-go" type="submit">로그인</button></div>
+    <p class="lgswitch" id="lg-switch-wrap"><span id="lg-switch-q">처음이에요?</span> <button type="button" class="link" id="lg-switch">새 아이디 만들기</button></p>
+    <p class="lghint">비밀번호를 잊어버렸으면 선생님께 말씀드리세요. 선생님이 초기화해 줄 수 있어요.</p>
+  </form>
+</section>
+
 <section id="v-start">
+  <div class="acct" id="acct" hidden><span>로그인 <b id="acct-id"></b></span><span class="sync" id="acct-sync"></span><button type="button" class="link" id="acct-out">로그아웃</button></div>
   <p class="kicker">영어 어휘 자가진단</p>
   <h1 class="hero-t">내 영어 단어는<br><em>어디까지</em> 와 있을까?</h1>
   <p class="lead">단어의 뜻을 고르다 보면 Pre-A1부터 C2까지, 지금 내 어휘 단계가 나타나요. 끝나면 단계 설명과 앞으로의 공부 방법이 나오고, 틀린 단어 복습과 내 수준에 맞는 학습까지 바로 이어집니다.</p>
@@ -532,7 +565,7 @@ const INFO = {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
-const VIEWS = ['v-start','v-ready','v-quiz','v-result','v-rev','v-study','v-card','v-game'];
+const VIEWS = ['v-login','v-start','v-ready','v-quiz','v-result','v-rev','v-study','v-card','v-game'];
 const TABOF = {'v-start':'test','v-ready':'test','v-result':'test','v-rev':'notes','v-study':'study'};
 const show = v => {
   for (const id of VIEWS) $(id).hidden = id !== v;
@@ -612,10 +645,10 @@ function buildQuestions(){
 
 /* ---------- 저장소 ---------- */
 const readJSON = (key, fallback) => { try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; } catch(e){ return fallback; } };
-const writeJSON = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch(e){} };
+const writeJSON = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch(e){} if (typeof queueSync === 'function') queueSync(key); };
 const loadHist = () => { const h = readJSON(KEY, []); return Array.isArray(h) ? h : []; };
 const saveHist = rec => { const h = loadHist(); h.unshift(rec); writeJSON(KEY, h.slice(0,10)); };
-const clearHist = () => { try { localStorage.removeItem(KEY); } catch(e){} };
+const clearHist = () => { try { localStorage.removeItem(KEY); } catch(e){} if (typeof queueSync === 'function') queueSync(KEY); };
 const loadNB = () => { const o = readJSON(NBKEY, {}); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; };
 const saveNB = o => writeJSON(NBKEY, o);
 const loadKnown = () => { const o = readJSON(KNKEY, {}); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; };
@@ -785,6 +818,7 @@ function finish(){
   last = {res, g, est, err, mode: mode.name};
   studyBase = g.base === 'P' ? 'A1' : g.base;
   saveHist({t:Date.now(), badge:g.label, base:studyBase, est, mode:mode.name});
+  if (typeof sendResult === 'function') sendResult(loadHist()[0]);
 
   const nb = loadNB(), kn = loadKnown(), miss = [];
   Q.forEach((q,n)=>{
@@ -1191,8 +1225,116 @@ document.addEventListener('keydown', e=>{
     else if (e.key === 'ArrowLeft' && ci > 0){ ci--; renderCard(); }
   }
 });
-renderHist($('hist-start'));
-renderNB();
+/* ---------- 로그인 · 구글 시트 저장 (GitHub 주소에서만 사용) ---------- */
+const API = '';   /* 앱스 스크립트 웹 앱 주소(…/exec) */
+const AUTHKEY = 'cefr-vocab-auth-v1';
+const USE_SERVER = !!API && /github\.io$/.test(location.hostname);
+const SYNCKEYS = {hist:KEY, nb:NBKEY, known:KNKEY, seen:SEENKEY, days:DAYKEY};
+let syncT = null, syncBusy = false, syncAgain = false, signupMode = false;
+const getAuth = () => { const a = readJSON(AUTHKEY, null); return a && a.id && a.token ? a : null; };
+async function api(body){
+  const r = await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body)});
+  return r.json();
+}
+function collect(){ const o = {}; for (const [k,key] of Object.entries(SYNCKEYS)) o[k] = readJSON(key, null); return o; }
+function applyData(d){
+  for (const [k,key] of Object.entries(SYNCKEYS)){
+    try { if (d && d[k] != null) localStorage.setItem(key, JSON.stringify(d[k])); else localStorage.removeItem(key); } catch(e){}
+  }
+}
+function hasLocal(){ return Object.values(SYNCKEYS).some(key=>{ try { return localStorage.getItem(key) !== null; } catch(e){ return false; } }); }
+function setSync(t){ const el = $('acct-sync'); if (el) el.textContent = t; }
+function queueSync(key){
+  if (!USE_SERVER || !getAuth() || !Object.values(SYNCKEYS).includes(key)) return;
+  setSync('저장 중…');
+  clearTimeout(syncT); syncT = setTimeout(pushSync, 1500);
+}
+async function pushSync(){
+  const a = getAuth(); if (!a) return;
+  if (syncBusy){ syncAgain = true; return; }
+  syncBusy = true; clearTimeout(syncT); syncT = null;
+  try {
+    const r = await api({action:'save', id:a.id, token:a.token, data:collect()});
+    if (r.ok) setSync('저장됨');
+    else if (r.error === 'auth') { setSync(''); forceLogin('로그인 정보가 바뀌었어요. 다시 로그인해 주세요.'); }
+    else setSync('저장 실패 · 잠시 뒤 다시 시도해요');
+  } catch(e){ setSync('인터넷 연결을 확인해 주세요 · 기록은 이 기기에 남아 있어요'); syncT = setTimeout(pushSync, 15000); }
+  syncBusy = false;
+  if (syncAgain){ syncAgain = false; pushSync(); }
+}
+async function sendResult(rec){
+  const a = getAuth(); if (!USE_SERVER || !a || !rec) return;
+  try { await api({action:'result', id:a.id, token:a.token, result:rec}); } catch(e){}
+}
+function showAcct(){
+  const a = USE_SERVER && getAuth();
+  $('acct').hidden = !a;
+  if (a){ $('acct-id').textContent = a.id; }
+}
+function setMode(su){
+  signupMode = su;
+  $('lg-kicker').textContent = su ? '처음 시작하기' : '로그인';
+  $('lg-title').textContent = su ? '새 아이디 만들기' : '아이디로 들어가기';
+  $('lg-pw2-wrap').hidden = !su;
+  $('lg-go').textContent = su ? '아이디 만들고 시작하기' : '로그인';
+  $('lg-switch-q').textContent = su ? '이미 아이디가 있어요?' : '처음이에요?';
+  $('lg-switch').textContent = su ? '로그인하기' : '새 아이디 만들기';
+  $('lg-pw').autocomplete = su ? 'new-password' : 'current-password';
+  $('lg-msg').textContent = ''; $('lg-msg').className = 'lgmsg';
+}
+function forceLogin(msg){
+  try { localStorage.removeItem(AUTHKEY); } catch(e){}
+  setMode(false); show('v-login');
+  if (msg){ $('lg-msg').textContent = msg; }
+}
+const LGERR = {bad_id:'아이디는 띄어쓰기 없이 2~20자로 만들어 주세요.', bad_pw:'비밀번호는 4~30자로 만들어 주세요.', exists:'이미 있는 아이디예요. 다른 아이디를 쓰거나, 내 아이디라면 로그인해 주세요.',
+  no_user:'없는 아이디예요. 철자를 확인하거나 새 아이디를 만들어 주세요.', wrong_pw:'비밀번호가 맞지 않아요. 잊어버렸으면 선생님께 말씀드리세요.', busy:'사람이 많아서 잠시 막혔어요. 조금 뒤 다시 눌러 주세요.'};
+async function submitLogin(e){
+  e.preventDefault();
+  const id = $('lg-id').value.trim(), pw = $('lg-pw').value, msg = $('lg-msg');
+  msg.className = 'lgmsg';
+  if (id.length < 2 || id.length > 20 || /\s/.test(id)){ msg.textContent = LGERR.bad_id; return; }
+  if (pw.length < 4){ msg.textContent = LGERR.bad_pw; return; }
+  if (signupMode && pw !== $('lg-pw2').value){ msg.textContent = '비밀번호 확인이 달라요. 다시 입력해 주세요.'; return; }
+  const go = $('lg-go'); go.disabled = true; msg.className = 'lgmsg ok'; msg.textContent = '확인하는 중…';
+  try {
+    const r = await api({action: signupMode ? 'signup' : 'login', id, pw});
+    if (!r.ok){ msg.className = 'lgmsg'; msg.textContent = LGERR[r.error] || '문제가 생겼어요. 잠시 뒤 다시 시도해 주세요.'; go.disabled = false; return; }
+    const keepLocal = !r.data && hasLocal();     /* 서버에 기록이 없으면 이 기기 기록을 올려요 */
+    writeJSON(AUTHKEY, {id: r.id, token: r.token});
+    if (!keepLocal) applyData(r.data);
+    $('lg-pw').value = ''; $('lg-pw2').value = '';
+    go.disabled = false;
+    enterApp();
+    if (keepLocal || signupMode) pushSync();
+  } catch(err){
+    msg.className = 'lgmsg'; msg.textContent = '서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; go.disabled = false;
+  }
+}
+async function logout(){
+  if (syncT || syncBusy){ setSync('저장 중…'); await pushSync(); }
+  applyData(null);
+  forceLogin('');
+  $('lg-id').value = '';
+}
+function enterApp(){ showAcct(); setSync(''); goHome(); }
+$('lg-form').addEventListener('submit', submitLogin);
+$('lg-switch').addEventListener('click', ()=>setMode(!signupMode));
+$('acct-out').addEventListener('click', logout);
+window.addEventListener('pagehide', ()=>{ if (syncT){ const a = getAuth(); if (a){ try { navigator.sendBeacon(API, new Blob([JSON.stringify({action:'save', id:a.id, token:a.token, data:collect()})], {type:'text/plain'})); } catch(e){} } } });
+
+async function boot(){
+  if (!USE_SERVER){ renderHist($('hist-start')); renderNB(); return; }
+  const a = getAuth();
+  if (!a){ show('v-login'); return; }
+  enterApp();
+  try {
+    const r = await api({action:'load', id:a.id, token:a.token});
+    if (r.ok){ if (r.data) applyData(r.data); else if (hasLocal()) pushSync(); if (!$('v-start').hidden) goHome(); }
+    else if (r.error === 'auth') forceLogin('로그인 정보가 바뀌었어요. 다시 로그인해 주세요.');
+  } catch(e){ setSync('오프라인 · 기록은 이 기기에 남아 있어요'); }
+}
+boot();
 
 </script>
 </body>

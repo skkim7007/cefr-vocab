@@ -1,0 +1,174 @@
+/**
+ * CEFR 어휘력 체크 — 학생 기록 저장 서버 (Google Apps Script)
+ *
+ * 설치
+ *  1. 새 구글 시트를 만들고 [확장 프로그램] > [Apps Script]를 엽니다.
+ *  2. 이 파일 내용을 Code.gs에 통째로 붙여넣고 저장합니다.
+ *  3. [배포] > [새 배포] > 유형: 웹 앱
+ *     - 다음 사용자 인증 정보로 실행: 나
+ *     - 액세스 권한이 있는 사용자: 모든 사용자
+ *  4. 나온 웹 앱 URL(…/exec)을 앱의 API 주소로 넣습니다.
+ *
+ * 시트
+ *  - '학생'     : 학생 한 명당 한 줄. 아이디, 최근 등급, 학습 기록 등.
+ *  - '진단결과' : 진단을 마칠 때마다 한 줄씩 쌓입니다.
+ *
+ * 로그아웃시키기
+ *  - '학생' 시트에서 그 학생의 '로그인 토큰' 칸(숨긴 열)을 지우면 모든 기기에서 다시 로그인해야 해요.
+ *
+ * 비밀번호 초기화
+ *  - '학생' 시트에서 그 학생의 '비밀번호(암호화)' 칸을 지우면,
+ *    다음에 그 아이디로 로그인할 때 입력한 비밀번호가 새 비밀번호가 됩니다.
+ *    (기록은 그대로 남아요.)
+ */
+
+const SHEET_USERS = '학생';
+const SHEET_RESULTS = '진단결과';
+const USER_HEAD = ['아이디', '비밀번호(암호화)', 'salt', '로그인 토큰', '가입일', '마지막 접속',
+  '최근 등급', '추정 어휘 수', '진단 횟수', '외운 단어 수', '오답 노트 단어 수', '학습 데이터'];
+const RESULT_HEAD = ['일시', '아이디', '종류', '등급', '추정 어휘 수'];
+const C = { id: 0, hash: 1, salt: 2, token: 3, created: 4, seen: 5, badge: 6, est: 7, tests: 8, known: 9, nb: 10, data: 11 };
+
+function doGet() {
+  return out({ ok: true, app: 'cefr-vocab' });
+}
+
+function doPost(e) {
+  let req;
+  try { req = JSON.parse(e.postData.contents); } catch (err) { return out({ ok: false, error: 'bad_request' }); }
+  const lock = LockService.getScriptLock();
+  try { lock.waitLock(15000); } catch (err) { return out({ ok: false, error: 'busy' }); }
+  try {
+    switch (req.action) {
+      case 'signup': return out(signup(req));
+      case 'login': return out(login(req));
+      case 'load': return out(load(req));
+      case 'save': return out(save(req));
+      case 'result': return out(result(req));
+      default: return out({ ok: false, error: 'bad_request' });
+    }
+  } catch (err) {
+    return out({ ok: false, error: 'server', detail: String(err) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ---------- 동작 ---------- */
+function signup(req) {
+  const id = cleanId(req.id), pw = String(req.pw || '');
+  if (!id) return { ok: false, error: 'bad_id' };
+  if (pw.length < 4 || pw.length > 30) return { ok: false, error: 'bad_pw' };
+  const sh = users(), row = findRow(sh, id);
+  if (row) return { ok: false, error: 'exists' };
+  const salt = Utilities.getUuid(), token = Utilities.getUuid(), now = new Date();
+  sh.appendRow([id, hash(salt, pw), salt, token, now, now, '', '', 0, 0, 0, '']);
+  return { ok: true, id: id, token: token, data: null };
+}
+
+function login(req) {
+  const id = cleanId(req.id), pw = String(req.pw || '');
+  const sh = users(), row = findRow(sh, id);
+  if (!row) return { ok: false, error: 'no_user' };
+  const v = sh.getRange(row, 1, 1, USER_HEAD.length).getValues()[0];
+  let salt = v[C.salt];
+  if (!v[C.hash]) {
+    // 선생님이 비밀번호 칸을 비워 두었으면, 이번에 입력한 비밀번호로 새로 정해요.
+    if (pw.length < 4 || pw.length > 30) return { ok: false, error: 'bad_pw' };
+    salt = Utilities.getUuid();
+    sh.getRange(row, C.hash + 1, 1, 2).setValues([[hash(salt, pw), salt]]);
+  } else if (hash(salt, pw) !== v[C.hash]) {
+    return { ok: false, error: 'wrong_pw' };
+  }
+  // 여러 기기에서 함께 쓸 수 있게, 이미 있는 토큰은 그대로 써요.
+  let token = v[C.token];
+  if (!token) { token = Utilities.getUuid(); sh.getRange(row, C.token + 1).setValue(token); }
+  sh.getRange(row, C.seen + 1).setValue(new Date());
+  return { ok: true, id: v[C.id], token: token, data: parse(v[C.data]) };
+}
+
+function load(req) {
+  const a = auth(req); if (!a.ok) return a;
+  const v = a.sh.getRange(a.row, 1, 1, USER_HEAD.length).getValues()[0];
+  a.sh.getRange(a.row, C.seen + 1).setValue(new Date());
+  return { ok: true, id: v[C.id], data: parse(v[C.data]) };
+}
+
+function save(req) {
+  const a = auth(req); if (!a.ok) return a;
+  const data = req.data && typeof req.data === 'object' ? req.data : {};
+  const text = JSON.stringify(data);
+  if (text.length > 45000) return { ok: false, error: 'too_big' };
+  const hist = Array.isArray(data.hist) ? data.hist : [];
+  const known = data.known && typeof data.known === 'object' ? Object.keys(data.known).length : 0;
+  const nb = data.nb && typeof data.nb === 'object' ? Object.keys(data.nb).length : 0;
+  const latest = hist[0] || {};
+  a.sh.getRange(a.row, C.seen + 1, 1, 7).setValues([[
+    new Date(), latest.badge || '', typeof latest.est === 'number' ? latest.est : '',
+    hist.length, known, nb, text
+  ]]);
+  return { ok: true };
+}
+
+function result(req) {
+  const a = auth(req); if (!a.ok) return a;
+  const r = req.result || {};
+  results().appendRow([new Date(Number(r.t) || Date.now()), a.id, String(r.mode || ''), String(r.badge || ''),
+    typeof r.est === 'number' ? r.est : '']);
+  return { ok: true };
+}
+
+/* ---------- 도우미 ---------- */
+function auth(req) {
+  const id = cleanId(req.id), token = String(req.token || '');
+  const sh = users(), row = findRow(sh, id);
+  if (!row || !token) return { ok: false, error: 'auth' };
+  if (sh.getRange(row, C.token + 1).getValue() !== token) return { ok: false, error: 'auth' };
+  return { ok: true, sh: sh, row: row, id: id };
+}
+
+function cleanId(s) {
+  const id = String(s || '').trim();
+  if (id.length < 2 || id.length > 20 || /\s/.test(id)) return '';
+  return id;
+}
+
+function findRow(sh, id) {
+  if (!id) return 0;
+  const n = sh.getLastRow();
+  if (n < 2) return 0;
+  const ids = sh.getRange(2, 1, n - 1, 1).getValues();
+  const key = id.toLowerCase();
+  for (let i = 0; i < ids.length; i++) if (String(ids[i][0]).toLowerCase() === key) return i + 2;
+  return 0;
+}
+
+function hash(salt, pw) {
+  const b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + '|' + pw, Utilities.Charset.UTF_8);
+  return b.map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join('');
+}
+
+function parse(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+
+function sheet(name, head) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.appendRow(head);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, head.length).setFontWeight('bold');
+  }
+  return sh;
+}
+function users() {
+  const sh = sheet(SHEET_USERS, USER_HEAD);
+  // 암호화된 비밀번호·salt·토큰 칸은 보기 편하게 숨겨 둡니다(내용은 그대로 있어요).
+  if (!sh.isColumnHiddenByUser(C.salt + 1)) sh.hideColumns(C.salt + 1, 2);
+  return sh;
+}
+function results() { return sheet(SHEET_RESULTS, RESULT_HEAD); }
+
+function out(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}

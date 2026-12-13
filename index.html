@@ -140,8 +140,9 @@ h1.hero-t em{font-style:normal;background:var(--spec) 0 92%/100% .3em no-repeat;
 .lgmsg{min-height:22px;font-size:14.5px;color:var(--c-b2)}
 .lgmsg.ok{color:var(--muted)}
 .lgswitch{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:10px;padding:14px 16px;border-radius:14px;border:1.5px dashed var(--line);font-size:15px;color:var(--text)}
-.lgswitch #lg-switch{border-color:var(--text)}
-.lgguest{margin-top:0;justify-content:space-between}
+.lgrow #lg-switch{border-color:var(--text)}
+.lgguest{margin-top:6px}
+.lgguest{justify-content:space-between}
 .lgguest .lgq{display:grid;gap:3px}
 .lgguest .lgq b{font-size:15px}
 .lgguest .lgq span{font-size:13.5px;color:var(--muted)}
@@ -203,8 +204,7 @@ h1.hero-t em{font-style:normal;background:var(--spec) 0 92%/100% .3em no-repeat;
     <label>비밀번호<input id="lg-pw" type="password" maxlength="30" autocomplete="new-password" placeholder="4자 이상"></label>
     <label id="lg-pw2-wrap" hidden>비밀번호 확인<input id="lg-pw2" type="password" maxlength="30" autocomplete="new-password" placeholder="한 번 더 입력"></label>
     <div class="lgmsg" id="lg-msg" aria-live="polite"></div>
-    <div class="row"><button class="btn" id="lg-go" type="submit">로그인</button></div>
-    <p class="lgswitch" id="lg-switch-wrap"><span id="lg-switch-q">처음이에요?</span> <button type="button" class="btn ghost small" id="lg-switch">새 아이디 만들기</button></p>
+    <div class="row lgrow"><button class="btn" id="lg-go" type="submit">로그인</button><button type="button" class="btn ghost" id="lg-switch">새 아이디 만들기</button></div>
     <div class="lgswitch lgguest" id="lg-guest-wrap"><div class="lgq"><b>아이디 없이 해 볼래요?</b><span>기록은 이 기기에만 저장되고 선생님께 전달되지 않아요.</span></div><button type="button" class="btn ghost small" id="lg-guest">아이디 없이 바로 학습하기</button></div>
     <p class="lghint">비밀번호를 잊어버렸으면 선생님께 말씀드리세요. 선생님이 초기화해 줄 수 있어요.</p>
   </form>
@@ -1442,8 +1442,7 @@ function setMode(su){
   $('lg-warn').hidden = !su;
   $('lg-form').hidden = false; $('lg-clsstep').hidden = true;
   $('lg-go').textContent = su ? '아이디 만들고 시작하기' : '로그인';
-  $('lg-switch-q').textContent = su ? '이미 아이디가 있어요?' : '처음이에요?';
-  $('lg-switch').textContent = su ? '로그인하기' : '새 아이디 만들기';
+  $('lg-switch').textContent = su ? '이미 아이디가 있어요' : '새 아이디 만들기';
   $('lg-pw').autocomplete = su ? 'new-password' : 'current-password';
   $('lg-msg').textContent = ''; $('lg-msg').className = 'lgmsg';
 }

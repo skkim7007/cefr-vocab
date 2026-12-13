@@ -192,7 +192,7 @@ h1.hero-t em{font-style:normal;background:var(--spec) 0 92%/100% .3em no-repeat;
   <p class="kicker" id="lg-kicker">로그인</p>
   <h2 class="rvh" id="lg-title">아이디로 들어가기</h2>
   <p class="lead" id="lg-lead">로그인하면 진단 기록, 오답 노트, 외운 단어가 저장돼서 어느 크롬북에서든 이어서 할 수 있어요.</p>
-  <div class="warn" role="note"><b>꼭 읽어 주세요.</b> 여기서 만드는 아이디와 비밀번호는 선생님의 구글 시트에 저장되고, 선생님이 관리해요. <b>평소에 쓰는 아이디나 비밀번호(구글·게임·SNS 등)는 절대 쓰지 마세요.</b> 이 앱에서만 쓸 새 비밀번호를 만들어 주세요.</div>
+  <div class="warn" id="lg-warn" role="note" hidden><b>꼭 읽어 주세요.</b> 여기서 만드는 아이디와 비밀번호는 선생님의 구글 시트에 저장되고, 선생님이 관리해요. <b>평소에 쓰는 아이디나 비밀번호(구글·게임·SNS 등)는 절대 쓰지 마세요.</b> 이 앱에서만 쓸 새 비밀번호를 만들어 주세요.</div>
   <form class="lgform" id="lg-form" autocomplete="off" novalidate>
     <div class="lgfield" id="lg-cls-wrap" hidden><span class="lgl">학년 · 반</span><div class="clsrow"><select id="lg-g" aria-label="학년"></select><select id="lg-c" aria-label="반"></select></div></div>
     <label>아이디<input id="lg-id" type="text" inputmode="text" autocapitalize="off" spellcheck="false" maxlength="8" placeholder="예: 귀여운달팽이"><span class="lghint">나만 기억하기 쉬운 별명으로 만들어 주세요. 띄어쓰기 없이 2~8자로 써요.</span></label>
@@ -1429,6 +1429,7 @@ function setMode(su){
   $('lg-title').textContent = su ? '새 아이디 만들기' : '아이디로 들어가기';
   $('lg-pw2-wrap').hidden = !su;
   $('lg-cls-wrap').hidden = !su;
+  $('lg-warn').hidden = !su;
   $('lg-form').hidden = false; $('lg-clsstep').hidden = true;
   $('lg-go').textContent = su ? '아이디 만들고 시작하기' : '로그인';
   $('lg-switch-q').textContent = su ? '이미 아이디가 있어요?' : '처음이에요?';

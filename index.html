@@ -141,6 +141,8 @@ h1.hero-t em{font-style:normal;background:var(--spec) 0 92%/100% .3em no-repeat;
 .lgmsg.ok{color:var(--muted)}
 .lgswitch{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:10px;padding:14px 16px;border-radius:14px;border:1.5px dashed var(--line);font-size:15px;color:var(--text)}
 .lgswitch #lg-switch{border-color:var(--text)}
+.lgguest{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:13px;color:var(--muted)}
+.lgguest .link{font-size:14.5px;font-weight:600;color:var(--text)}
 .acct{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:-6px 0 22px;font-size:13.5px;color:var(--muted)}
 .acct b{color:var(--text)}
 .acct .sync{font:500 12px var(--mono)}
@@ -201,6 +203,7 @@ h1.hero-t em{font-style:normal;background:var(--spec) 0 92%/100% .3em no-repeat;
     <div class="lgmsg" id="lg-msg" aria-live="polite"></div>
     <div class="row"><button class="btn" id="lg-go" type="submit">로그인</button></div>
     <p class="lgswitch" id="lg-switch-wrap"><span id="lg-switch-q">처음이에요?</span> <button type="button" class="btn ghost small" id="lg-switch">새 아이디 만들기</button></p>
+    <div class="lgguest" id="lg-guest-wrap"><button type="button" class="link" id="lg-guest">아이디 없이 바로 학습하기</button><span>기록은 이 기기에만 저장되고 선생님께 전달되지 않아요.</span></div>
     <p class="lghint">비밀번호를 잊어버렸으면 선생님께 말씀드리세요. 선생님이 초기화해 줄 수 있어요.</p>
   </form>
   <form class="lgform" id="lg-clsstep" hidden novalidate>
@@ -235,7 +238,7 @@ h1.hero-t em{font-style:normal;background:var(--spec) 0 92%/100% .3em no-repeat;
 </section>
 
 <section id="v-start">
-  <div class="acct" id="acct" hidden><span>로그인 <b id="acct-id"></b></span><span id="acct-cls"></span><span class="sync" id="acct-sync"></span><button type="button" class="link" id="acct-out">로그아웃</button></div>
+  <div class="acct" id="acct" hidden><span id="acct-who">로그인 <b id="acct-id"></b></span><span id="acct-cls"></span><span class="sync" id="acct-sync"></span><button type="button" class="link" id="acct-out">로그아웃</button></div>
   <p class="kicker">영어 어휘 자가진단</p>
   <h1 class="hero-t">내 영어 단어는<br><em>어디까지</em> 와 있을까?</h1>
   <p class="lead">단어의 뜻을 고르다 보면 Pre-A1부터 C2까지, 지금 내 어휘 단계가 나타나요. 끝나면 단계 설명과 앞으로의 공부 방법이 나오고, 틀린 단어 복습과 내 수준에 맞는 학습까지 바로 이어집니다.</p>
@@ -1418,11 +1421,16 @@ async function sendResult(rec){
   const a = getAuth(); if (!USE_SERVER || !a || !rec) return;
   try { await api({action:'result', id:a.id, token:a.token, result:rec}); } catch(e){}
 }
+const GUESTKEY = 'cefr-vocab-guest-v1';
+const isGuest = () => USE_SERVER && !getAuth() && !!readJSON(GUESTKEY, false);
 function showAcct(){
-  const a = USE_SERVER && getAuth();
-  $('acct').hidden = !a;
-  if (a){ $('acct-id').textContent = a.id; $('acct-cls').textContent = clsLabel(a.cls); }
+  const a = USE_SERVER && getAuth(), g = isGuest();
+  $('acct').hidden = !a && !g;
+  if (a){ $('acct-who').innerHTML = '로그인 <b id="acct-id"></b>'; $('acct-id').textContent = a.id; $('acct-cls').textContent = clsLabel(a.cls); $('acct-out').textContent = '로그아웃'; }
+  else if (g){ $('acct-who').innerHTML = '<b>아이디 없이 학습 중</b>'; $('acct-cls').textContent = '기록은 이 기기에만 저장돼요'; $('acct-out').textContent = '로그인하기'; }
 }
+function startGuest(){ writeJSON(GUESTKEY, true); enterApp(); }
+function guestToLogin(){ try { localStorage.removeItem(GUESTKEY); } catch(e){} setMode(false); show('v-login'); $('lg-msg').className = 'lgmsg ok'; $('lg-msg').textContent = hasLocal() ? '처음 만드는 아이디라면 지금까지 이 기기에서 한 기록이 그 아이디로 옮겨져요.' : ''; }
 function setMode(su){
   signupMode = su;
   $('lg-kicker').textContent = su ? '처음 시작하기' : '로그인';
@@ -1457,6 +1465,7 @@ async function submitLogin(e){
     const r = await api({action: signupMode ? 'signup' : 'login', id, pw, cls: getCls('lg-g','lg-c')});
     if (!r.ok){ msg.className = 'lgmsg'; msg.textContent = LGERR[r.error] || '문제가 생겼어요. 잠시 뒤 다시 시도해 주세요.'; go.disabled = false; return; }
     const keepLocal = !r.data && hasLocal();     /* 서버에 기록이 없으면 이 기기 기록을 올려요 */
+    try { localStorage.removeItem(GUESTKEY); } catch(e){}
     writeJSON(AUTHKEY, {id: r.id, token: r.token, cls: r.cls || ''});
     if (!keepLocal) applyData(r.data);
     $('lg-pw').value = ''; $('lg-pw2').value = '';
@@ -1497,7 +1506,8 @@ $('lg-form').addEventListener('submit', submitLogin);
 $('lg-id').addEventListener('keydown', e=>{ if (e.key === ' ') e.preventDefault(); });
 $('lg-id').addEventListener('input', e=>{ const v = e.target.value, n = v.replace(/\s+/g, ''); if (v !== n){ const p = e.target.selectionStart - (v.length - n.length); e.target.value = n; try { e.target.setSelectionRange(p, p); } catch(err){} } });
 $('lg-switch').addEventListener('click', ()=>setMode(!signupMode));
-$('acct-out').addEventListener('click', logout);
+$('acct-out').addEventListener('click', ()=>{ if (isGuest()) guestToLogin(); else logout(); });
+$('lg-guest').addEventListener('click', startGuest);
 window.addEventListener('pagehide', ()=>{ if (syncT){ const a = getAuth(); if (a){ try { navigator.sendBeacon(API, new Blob([JSON.stringify({action:'save', id:a.id, token:a.token, data:collect()})], {type:'text/plain'})); } catch(e){} } } });
 
 /* ---------- 선생님 대시보드 ---------- */
@@ -1511,7 +1521,7 @@ function openTeacher(){
 }
 function leaveTeacher(){
   try { history.replaceState(null, '', location.pathname + location.search); } catch(e){}
-  if (USE_SERVER && !getAuth()) show('v-login'); else goHome();
+  if (USE_SERVER && !getAuth() && !isGuest()) show('v-login'); else goHome();
 }
 async function loadTeacher(pw){
   const r = await api({action:'teacher', pw});
@@ -1580,7 +1590,7 @@ async function boot(){
   if (location.hash === '#teacher'){ openTeacher(); return; }
   if (!USE_SERVER){ renderHist($('hist-start')); renderNB(); return; }
   const a = getAuth();
-  if (!a){ show('v-login'); return; }
+  if (!a){ if (isGuest()) enterApp(); else show('v-login'); return; }
   enterApp();
   try {
     const r = await api({action:'load', id:a.id, token:a.token});

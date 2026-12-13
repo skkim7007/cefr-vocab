@@ -16,6 +16,10 @@
  * 로그아웃시키기
  *  - '학생' 시트에서 그 학생의 '로그인 토큰' 칸(숨긴 열)을 지우면 모든 기기에서 다시 로그인해야 해요.
  *
+ * 선생님 대시보드 비밀번호
+ *  - [프로젝트 설정] > [스크립트 속성]에 속성 이름 TEACHER_PW, 값에 선생님 비밀번호를 넣어 저장합니다.
+ *  - 앱의 '선생님용' 화면에서 이 비밀번호로 반 전체 현황을 볼 수 있어요.
+ *
  * 비밀번호 초기화
  *  - '학생' 시트에서 그 학생의 '비밀번호(암호화)' 칸을 지우면,
  *    다음에 그 아이디로 로그인할 때 입력한 비밀번호가 새 비밀번호가 됩니다.
@@ -27,9 +31,9 @@ const SHEET_ID = '1Lel3Ttd9Fib2l9v6pXgJu0gFGQtQF8THwgVHmCWdxmk';
 const SHEET_USERS = '학생';
 const SHEET_RESULTS = '진단결과';
 const USER_HEAD = ['아이디', '비밀번호(암호화)', 'salt', '로그인 토큰', '가입일', '마지막 접속',
-  '최근 등급', '추정 어휘 수', '진단 횟수', '외운 단어 수', '오답 노트 단어 수', '학습 데이터'];
-const RESULT_HEAD = ['일시', '아이디', '종류', '등급', '추정 어휘 수'];
-const C = { id: 0, hash: 1, salt: 2, token: 3, created: 4, seen: 5, badge: 6, est: 7, tests: 8, known: 9, nb: 10, data: 11 };
+  '최근 등급', '추정 어휘 수', '진단 횟수', '외운 단어 수', '오답 노트 단어 수', '학습 데이터', '반', '배지 수'];
+const RESULT_HEAD = ['일시', '아이디', '종류', '등급', '추정 어휘 수', '반'];
+const C = { id: 0, hash: 1, salt: 2, token: 3, created: 4, seen: 5, badge: 6, est: 7, tests: 8, known: 9, nb: 10, data: 11, cls: 12, badges: 13 };
 
 // 처음 한 번 실행하면 권한을 허용하고 '학생', '진단결과' 시트를 만들어요.
 function setup() { users(); results(); }
@@ -50,6 +54,8 @@ function doPost(e) {
       case 'load': return out(load(req));
       case 'save': return out(save(req));
       case 'result': return out(result(req));
+      case 'setcls': return out(setcls(req));
+      case 'teacher': return out(teacher(req));
       default: return out({ ok: false, error: 'bad_request' });
     }
   } catch (err) {
@@ -67,8 +73,9 @@ function signup(req) {
   const sh = users(), row = findRow(sh, id);
   if (row) return { ok: false, error: 'exists' };
   const salt = Utilities.getUuid(), token = Utilities.getUuid(), now = new Date();
-  sh.appendRow([id, hash(salt, pw), salt, token, now, now, '', '', 0, 0, 0, '']);
-  return { ok: true, id: id, token: token, data: null };
+  const cls = cleanCls(req.cls);
+  sh.appendRow([id, hash(salt, pw), salt, token, now, now, '', '', 0, 0, 0, '', cls, 0]);
+  return { ok: true, id: id, token: token, cls: cls, data: null };
 }
 
 function login(req) {
@@ -89,14 +96,14 @@ function login(req) {
   let token = v[C.token];
   if (!token) { token = Utilities.getUuid(); sh.getRange(row, C.token + 1).setValue(token); }
   sh.getRange(row, C.seen + 1).setValue(new Date());
-  return { ok: true, id: v[C.id], token: token, data: parse(v[C.data]) };
+  return { ok: true, id: v[C.id], token: token, cls: v[C.cls] || '', data: parse(v[C.data]) };
 }
 
 function load(req) {
   const a = auth(req); if (!a.ok) return a;
   const v = a.sh.getRange(a.row, 1, 1, USER_HEAD.length).getValues()[0];
   a.sh.getRange(a.row, C.seen + 1).setValue(new Date());
-  return { ok: true, id: v[C.id], data: parse(v[C.data]) };
+  return { ok: true, id: v[C.id], cls: v[C.cls] || '', data: parse(v[C.data]) };
 }
 
 function save(req) {
@@ -112,15 +119,56 @@ function save(req) {
     new Date(), latest.badge || '', typeof latest.est === 'number' ? latest.est : '',
     hist.length, known, nb, text
   ]]);
+  const badges = data.badges && typeof data.badges === 'object' ? Object.keys(data.badges).length : 0;
+  a.sh.getRange(a.row, C.badges + 1).setValue(badges);
   return { ok: true };
 }
 
 function result(req) {
   const a = auth(req); if (!a.ok) return a;
   const r = req.result || {};
+  const cls = a.sh.getRange(a.row, C.cls + 1).getValue() || '';
   results().appendRow([new Date(Number(r.t) || Date.now()), a.id, String(r.mode || ''), String(r.badge || ''),
-    typeof r.est === 'number' ? r.est : '']);
+    typeof r.est === 'number' ? r.est : '', cls]);
   return { ok: true };
+}
+
+function setcls(req) {
+  const a = auth(req); if (!a.ok) return a;
+  const cls = cleanCls(req.cls);
+  if (!cls) return { ok: false, error: 'bad_cls' };
+  a.sh.getRange(a.row, C.cls + 1).setValue(cls);
+  return { ok: true, cls: cls };
+}
+
+/* 선생님 대시보드: 반 전체 현황 */
+function teacher(req) {
+  const pw = PropertiesService.getScriptProperties().getProperty('TEACHER_PW');
+  if (!pw) return { ok: false, error: 'no_teacher_pw' };
+  if (String(req.pw || '') !== pw) return { ok: false, error: 'wrong_pw' };
+  const sh = users(), n = sh.getLastRow();
+  const rows = n < 2 ? [] : sh.getRange(2, 1, n - 1, USER_HEAD.length).getValues();
+  const students = rows.filter(v => v[C.id]).map(v => {
+    const d = parse(v[C.data]) || {};
+    const hist = Array.isArray(d.hist) ? d.hist : [];
+    const days = d.days && typeof d.days === 'object' ? d.days : {};
+    return {
+      id: String(v[C.id]), cls: String(v[C.cls] || ''),
+      created: v[C.created] ? new Date(v[C.created]).getTime() : 0,
+      seen: v[C.seen] ? new Date(v[C.seen]).getTime() : 0,
+      hist: hist.slice(0, 10).map(h => ({ t: h.t, badge: h.badge, base: h.base, est: h.est, mode: h.mode })),
+      known: d.known && typeof d.known === 'object' ? Object.keys(d.known).length : 0,
+      nb: d.nb && typeof d.nb === 'object' ? Object.keys(d.nb).map(w => [w, d.nb[w].lv || '', d.nb[w].k || '']) : [],
+      days: Object.keys(days),
+      badges: d.badges && typeof d.badges === 'object' ? Object.keys(d.badges) : []
+    };
+  });
+  return { ok: true, students: students, now: Date.now() };
+}
+
+function cleanCls(s) {
+  const c = String(s || '').trim();
+  return c.length && c.length <= 12 ? c : '';
 }
 
 /* ---------- 도우미 ---------- */
@@ -168,11 +216,16 @@ function sheet(name, head) {
 }
 function users() {
   const sh = sheet(SHEET_USERS, USER_HEAD);
+  if (sh.getLastColumn() < USER_HEAD.length) sh.getRange(1, 1, 1, USER_HEAD.length).setValues([USER_HEAD]).setFontWeight('bold');
   // 암호화된 비밀번호·salt·토큰 칸은 보기 편하게 숨겨 둡니다(내용은 그대로 있어요).
   if (!sh.isColumnHiddenByUser(C.salt + 1)) sh.hideColumns(C.salt + 1, 2);
   return sh;
 }
-function results() { return sheet(SHEET_RESULTS, RESULT_HEAD); }
+function results() {
+  const sh = sheet(SHEET_RESULTS, RESULT_HEAD);
+  if (sh.getLastColumn() < RESULT_HEAD.length) sh.getRange(1, 1, 1, RESULT_HEAD.length).setValues([RESULT_HEAD]).setFontWeight('bold');
+  return sh;
+}
 
 function out(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);

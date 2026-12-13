@@ -143,6 +143,46 @@ h1.hero-t em{font-style:normal;background:var(--spec) 0 92%/100% .3em no-repeat;
 .acct{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:-6px 0 22px;font-size:13.5px;color:var(--muted)}
 .acct b{color:var(--text)}
 .acct .sync{font:500 12px var(--mono)}
+.lgform select{font:500 17px var(--body);padding:13px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--text);width:100%}
+.tlink{margin-top:34px;font-size:13px}
+.tlink a{color:var(--muted)}
+/* 배지 */
+.badges{margin-top:40px}
+.bgh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.bgh b{font:600 13px var(--mono);color:var(--muted)}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.bdg{display:grid;justify-items:center;gap:6px;padding:12px 6px 10px;border-radius:14px;border:1.5px solid var(--line);text-align:center;background:color-mix(in srgb,var(--surface) 70%,transparent)}
+.bdg i{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;font:700 13.5px var(--mono);font-style:normal;color:#fff;background:var(--c,var(--text));box-shadow:0 0 0 4px color-mix(in srgb,var(--c,var(--text)) 18%,transparent)}
+.bdg b{font:600 12.5px/1.3 var(--body)}
+.bdg small{font-size:11px;line-height:1.35;color:var(--muted)}
+.bdg.off{opacity:.55}
+.bdg.off i{background:transparent;color:var(--muted);border:1.5px dashed var(--line);box-shadow:none}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:12px;padding:12px 18px 12px 12px;border-radius:99px;background:var(--text);color:var(--bg);font-size:14.5px;box-shadow:0 10px 30px rgba(0,0,0,.18);animation:rise .3s ease-out;max-width:calc(100vw - 32px)}
+.toast i{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:50%;font:700 11.5px var(--mono);font-style:normal;color:#fff;background:var(--c)}
+/* 선생님 대시보드 */
+#v-teacher{max-width:none}
+.tsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:18px 0 28px}
+.tsum div{padding:14px 16px;border-radius:14px;border:1.5px solid var(--line);background:color-mix(in srgb,var(--surface) 70%,transparent)}
+.tsum b{display:block;font:800 26px/1.1 var(--display);letter-spacing:-.02em}
+.tsum span{font-size:12.5px;color:var(--muted)}
+.dist{display:grid;gap:7px;margin-bottom:30px}
+.dist div{display:grid;grid-template-columns:54px 1fr 34px;gap:10px;align-items:center;font:600 13px var(--mono)}
+.dist i{display:block;height:14px;border-radius:5px;background:var(--c);min-width:2px}
+.dist em{font-style:normal;color:var(--muted);text-align:right}
+.tbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.tbar select{font:500 14px var(--body);padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--text)}
+.tscroll{overflow-x:auto;margin-bottom:30px}
+.ttable{width:100%;border-collapse:collapse;font-size:13.5px;min-width:720px}
+.ttable th{font:600 11.5px var(--mono);letter-spacing:.06em;color:var(--muted);text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ttable td{padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ttable td.n{font-family:var(--mono);text-align:right}
+.ttable .up{color:var(--c-a1)}
+.ttable .old{color:var(--muted)}
+.twrong{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 18px}
+.twrong li{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.twrong li b{font-weight:700}
+.twrong li span{color:var(--muted);font-size:12.5px}
+.twrong li em{font:600 12px var(--mono);font-style:normal;color:var(--c-b2)}
 </style>
 <section id="v-login" hidden>
   <p class="kicker" id="lg-kicker">로그인</p>
@@ -152,16 +192,46 @@ h1.hero-t em{font-style:normal;background:var(--spec) 0 92%/100% .3em no-repeat;
   <form class="lgform" id="lg-form" autocomplete="off" novalidate>
     <label>아이디<input id="lg-id" type="text" inputmode="text" autocapitalize="off" spellcheck="false" maxlength="8" placeholder="예: 귀여운달팽이"><span class="lghint">나만 기억하기 쉬운 별명으로 만들어 주세요. 띄어쓰기 없이 2~8자로 써요.</span></label>
     <label>비밀번호<input id="lg-pw" type="password" maxlength="30" autocomplete="new-password" placeholder="4자 이상"></label>
+    <label id="lg-cls-wrap" hidden>반<select id="lg-cls"></select></label>
     <label id="lg-pw2-wrap" hidden>비밀번호 확인<input id="lg-pw2" type="password" maxlength="30" autocomplete="new-password" placeholder="한 번 더 입력"></label>
     <div class="lgmsg" id="lg-msg" aria-live="polite"></div>
     <div class="row"><button class="btn" id="lg-go" type="submit">로그인</button></div>
     <p class="lgswitch" id="lg-switch-wrap"><span id="lg-switch-q">처음이에요?</span> <button type="button" class="link" id="lg-switch">새 아이디 만들기</button></p>
     <p class="lghint">비밀번호를 잊어버렸으면 선생님께 말씀드리세요. 선생님이 초기화해 줄 수 있어요.</p>
   </form>
+  <form class="lgform" id="lg-clsstep" hidden novalidate>
+    <label>내 반을 골라 주세요<select id="lg-cls2"></select></label>
+    <div class="lgmsg" id="lg-msg2" aria-live="polite"></div>
+    <div class="row"><button class="btn" id="lg-cls-go" type="submit">반 저장하고 시작하기</button></div>
+  </form>
+  <p class="tlink"><a href="#teacher" id="lg-teacher">선생님용 화면</a></p>
+</section>
+
+<section id="v-teacher" hidden>
+  <p class="kicker">선생님용</p>
+  <h2 class="rvh">반 전체 현황</h2>
+  <div id="t-login">
+    <p class="lead">선생님 비밀번호를 넣으면 학생들의 진단 결과와 학습 현황을 볼 수 있어요.</p>
+    <form class="lgform" id="t-form" autocomplete="off" novalidate style="max-width:420px">
+      <label>선생님 비밀번호<input id="t-pw" type="password" autocomplete="current-password"></label>
+      <div class="lgmsg" id="t-msg" aria-live="polite"></div>
+      <div class="row"><button class="btn" id="t-go" type="submit">현황 보기</button><button class="link" type="button" id="t-back">앱으로 돌아가기</button></div>
+    </form>
+  </div>
+  <div id="t-dash" hidden>
+    <div class="tbar"><div class="chips" id="t-cls" style="margin:0"></div><div class="row" style="margin:0"><button class="btn ghost small" type="button" id="t-reload">새로고침</button><button class="link" type="button" id="t-back2">앱으로 돌아가기</button></div></div>
+    <div class="tsum" id="t-sum"></div>
+    <h3 class="label">등급 분포 (최근 진단 기준)</h3>
+    <div class="dist" id="t-dist"></div>
+    <div class="tbar"><h3 class="label" style="margin:0">학생별 현황</h3><select id="t-sort" aria-label="정렬"><option value="seen">최근 접속 순</option><option value="est">추정 어휘 수 순</option><option value="grow">어휘 증가 순</option><option value="known">외운 단어 순</option><option value="streak">연속 학습 순</option><option value="badges">배지 순</option><option value="id">별명 순</option></select></div>
+    <div class="tscroll"><table class="ttable"><thead><tr><th>별명</th><th>반</th><th>최근 등급</th><th>추정 어휘 수</th><th>첫 진단 대비</th><th>진단</th><th>외운 단어</th><th>오답</th><th>연속 학습</th><th>배지</th><th>마지막 접속</th></tr></thead><tbody id="t-rows"></tbody></table></div>
+    <h3 class="label">많이 틀린 단어 TOP 20 <span style="text-transform:none;letter-spacing:0">(오답 노트에 담긴 학생 수)</span></h3>
+    <ul class="twrong" id="t-wrong"></ul>
+  </div>
 </section>
 
 <section id="v-start">
-  <div class="acct" id="acct" hidden><span>로그인 <b id="acct-id"></b></span><span class="sync" id="acct-sync"></span><button type="button" class="link" id="acct-out">로그아웃</button></div>
+  <div class="acct" id="acct" hidden><span>로그인 <b id="acct-id"></b></span><span id="acct-cls"></span><span class="sync" id="acct-sync"></span><button type="button" class="link" id="acct-out">로그아웃</button></div>
   <p class="kicker">영어 어휘 자가진단</p>
   <h1 class="hero-t">내 영어 단어는<br><em>어디까지</em> 와 있을까?</h1>
   <p class="lead">단어의 뜻을 고르다 보면 Pre-A1부터 C2까지, 지금 내 어휘 단계가 나타나요. 끝나면 단계 설명과 앞으로의 공부 방법이 나오고, 틀린 단어 복습과 내 수준에 맞는 학습까지 바로 이어집니다.</p>
@@ -188,6 +258,7 @@ h1.hero-t em{font-style:normal;background:var(--spec) 0 92%/100% .3em no-repeat;
     <button class="btn" id="btn-start" type="button">시작하기 <span aria-hidden="true">&rarr;</span></button>
   </div>
   <div class="nb" id="nb-box" hidden><b id="nb-text"></b><button class="btn ghost small" id="btn-nb" type="button">오답 노트 열기</button></div>
+  <div class="badges" id="badges-start" hidden></div>
   <div class="hist" id="hist-start" hidden></div>
   <p class="note" style="margin-top:36px">공인 시험이 아닌 자가진단입니다. 단어 목록은 CEFR-J Wordlist 1.5(A1~B2, 도쿄외국어대 Tono Laboratory)와 Octanove Vocabulary Profile(C1~C2)을 기준으로 해요. 기록과 오답 노트는 이 기기의 브라우저에만 저장됩니다.</p>
 </section>
@@ -566,7 +637,7 @@ const INFO = {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
-const VIEWS = ['v-login','v-start','v-ready','v-quiz','v-result','v-rev','v-study','v-card','v-game'];
+const VIEWS = ['v-teacher','v-login','v-start','v-ready','v-quiz','v-result','v-rev','v-study','v-card','v-game'];
 const TABOF = {'v-start':'test','v-ready':'test','v-result':'test','v-rev':'notes','v-study':'study'};
 const show = v => {
   for (const id of VIEWS) $(id).hidden = id !== v;
@@ -716,7 +787,7 @@ function renderNB(){
   $('nb-box').hidden = !n;
   $('nb-text').textContent = `오답 노트에 단어 ${n}개가 모여 있어요`;
 }
-function goHome(){ renderHist($('hist-start')); renderNB(); show('v-start'); }
+function goHome(){ checkBadges(); renderHist($('hist-start')); renderNB(); renderBadges(); show('v-start'); }
 
 /* ---------- 문제 ---------- */
 function launch(kind, label){
@@ -819,6 +890,7 @@ function finish(){
   last = {res, g, est, err, mode: mode.name};
   studyBase = g.base === 'P' ? 'A1' : g.base;
   saveHist({t:Date.now(), badge:g.label, base:studyBase, est, mode:mode.name});
+  setTimeout(checkBadges, 600);
   if (typeof sendResult === 'function') sendResult(loadHist()[0]);
 
   const nb = loadNB(), kn = loadKnown(), miss = [];
@@ -1018,6 +1090,70 @@ function streakHTML(){
   if (!streak) return '<span>오늘 첫 학습을 시작해 보세요</span>';
   return `<span><b>${streak}일</b> 연속 학습 중</span><span>오늘 외운 단어 <b>${today}개</b></span>` + (active ? '' : '<span>오늘도 이어 가 볼까요?</span>');
 }
+/* ---------- 배지 ---------- */
+const STATKEY = 'cefr-vocab-stats-v1', BADGEKEY = 'cefr-vocab-badges-v1';
+const LVI = {P:0, A1:1, A2:2, B1:3, B2:4, C1:5, C2:6};
+function longestRun(keys){
+  const set = new Set(keys); let best = 0;
+  for (const k of keys){
+    const d = new Date(k + 'T12:00:00'); d.setDate(d.getDate() - 1);
+    if (set.has(dkey(d))) continue;
+    let n = 0; const t = new Date(k + 'T12:00:00');
+    while (set.has(dkey(t))){ n++; t.setDate(t.getDate() + 1); }
+    best = Math.max(best, n);
+  }
+  return best;
+}
+const BADGES = [
+  {id:'t1', g:'1', name:'첫 진단', desc:'진단 테스트를 처음 마쳤어요', c:'var(--c-a1)', ok:x=>x.tests >= 1},
+  {id:'t3', g:'3회', name:'꾸준한 점검', desc:'진단 테스트 3번', c:'var(--c-a2)', ok:x=>x.tests >= 3},
+  {id:'w10', g:'10', name:'단어 10개', desc:'외운 단어 10개', c:'var(--c-a1)', ok:x=>x.known >= 10},
+  {id:'w50', g:'50', name:'단어 50개', desc:'외운 단어 50개', c:'var(--c-a2)', ok:x=>x.known >= 50},
+  {id:'w100', g:'100', name:'단어 100개', desc:'외운 단어 100개', c:'var(--c-b1)', ok:x=>x.known >= 100},
+  {id:'w300', g:'300', name:'단어 300개', desc:'외운 단어 300개', c:'var(--c-c2)', ok:x=>x.known >= 300},
+  {id:'s3', g:'3일', name:'3일 연속', desc:'3일 연속 학습', c:'var(--c-c1)', ok:x=>x.run >= 3},
+  {id:'s7', g:'7일', name:'일주일 연속', desc:'7일 연속 학습', c:'var(--c-b2)', ok:x=>x.run >= 7},
+  {id:'s30', g:'30일', name:'한 달 연속', desc:'30일 연속 학습', c:'var(--c-c2)', ok:x=>x.run >= 30},
+  {id:'lA2', g:'A2', name:'A2 도달', desc:'진단에서 A2 이상', c:'var(--c-a2)', ok:x=>x.lv >= 2},
+  {id:'lB1', g:'B1', name:'B1 도달', desc:'진단에서 B1 이상', c:'var(--c-b1)', ok:x=>x.lv >= 3},
+  {id:'lB2', g:'B2', name:'B2 도달', desc:'진단에서 B2 이상', c:'var(--c-b2)', ok:x=>x.lv >= 4},
+  {id:'lC1', g:'C1', name:'C1 도달', desc:'진단에서 C1 이상', c:'var(--c-c1)', ok:x=>x.lv >= 5},
+  {id:'g500', g:'+500', name:'성장 +500', desc:'첫 진단보다 어휘 500개 늘기', c:'var(--c-a1)', ok:x=>x.grow >= 500},
+  {id:'p1', g:'★', name:'첫 만점', desc:'도전 퀴즈 만점', c:'var(--c-c1)', ok:x=>x.perfect >= 1},
+  {id:'p5', g:'★5', name:'만점 5회', desc:'도전 퀴즈 만점 5번', c:'var(--c-b2)', ok:x=>x.perfect >= 5}
+];
+function badgeCtx(){
+  const h = loadHist(), st = readJSON(STATKEY, {}) || {};
+  const ests = h.filter(r=>typeof r.est === 'number');
+  return {
+    tests: h.length, known: Object.keys(loadKnown()).length,
+    run: longestRun(Object.keys(readJSON(DAYKEY, {}) || {})),
+    lv: h.reduce((m,r)=>Math.max(m, LVI[r.base === 'A1' && String(r.badge).startsWith('Pre') ? 'P' : baseOf(r)] ?? 0), 0),
+    grow: ests.length > 1 ? ests[0].est - ests[ests.length-1].est : 0,
+    perfect: st.perfect || 0
+  };
+}
+let toastT = null;
+function toast(b){
+  document.querySelectorAll('.toast').forEach(t=>t.remove());
+  const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role','status');
+  el.innerHTML = `<i style="--c:${b.c}">${esc(b.g)}</i><span>새 배지! <b>${esc(b.name)}</b></span>`;
+  document.body.appendChild(el); clearTimeout(toastT); toastT = setTimeout(()=>el.remove(), 3200);
+}
+function checkBadges(){
+  const got = readJSON(BADGEKEY, {}) || {}, x = badgeCtx(), fresh = [];
+  for (const b of BADGES) if (!got[b.id] && b.ok(x)){ got[b.id] = Date.now(); fresh.push(b); }
+  if (fresh.length){ writeJSON(BADGEKEY, got); fresh.forEach((b,i)=>setTimeout(()=>toast(b), i * 3400)); }
+  return fresh;
+}
+function renderBadges(){
+  const el = $('badges-start'), got = readJSON(BADGEKEY, {}) || {};
+  const n = BADGES.filter(b=>got[b.id]).length;
+  el.hidden = false;
+  el.innerHTML = `<div class="bgh"><h2 class="label">내 배지</h2><b>${n} / ${BADGES.length}</b></div><div class="bgrid">` +
+    BADGES.map(b=>`<div class="bdg${got[b.id] ? '' : ' off'}" title="${esc(b.desc)}"><i style="--c:${b.c}">${esc(b.g)}</i><b>${esc(b.name)}</b><small>${esc(b.desc)}</small></div>`).join('') + '</div>';
+}
+
 const RECHECK_MS = 3 * 24 * 3600 * 1000, RECHECK_MAX = 3;
 function dueWords(plan){
   const kn = loadKnown(), now = Date.now();
@@ -1095,6 +1231,7 @@ function gPick(i){
   if (ok){ gcombo++; gbest = Math.max(gbest, gcombo); gscore += 10 + Math.min(gcombo - 1, 5) * 2; } else gcombo = 0;
   const kn = loadKnown(), nb = loadNB();
   markDay(ok && !kn[q.w]);
+  setTimeout(checkBadges, 0);
   if (ok){ kn[q.w] = Date.now(); delete nb[q.w]; } else { delete kn[q.w]; nb[q.w] = {lv:q.lv, p:q.p, k:q.k}; }
   saveKnown(kn); saveNB(nb);
   $('g-opts').classList.add('done');
@@ -1122,6 +1259,8 @@ function endGame(){
   clearTimeout(gtimer);
   const n = G.length, ok = gans.filter(Boolean).length, rate = ok / n;
   const stars = rate >= 0.9 ? 3 : rate >= 0.6 ? 2 : 1;
+  { const st = readJSON(STATKEY, {}) || {}; st.games = (st.games || 0) + 1; if (ok === n) st.perfect = (st.perfect || 0) + 1; writeJSON(STATKEY, st); }
+  checkBadges();
   $('g-play').hidden = true; $('g-end').hidden = false; window.scrollTo(0,0);
   $('e-score').textContent = gscore;
   $('e-stars').innerHTML = [1,2,3].map(k=>`<span class="${k <= stars ? '' : 'off'}">&#9733;</span>`).join('');
@@ -1230,8 +1369,15 @@ document.addEventListener('keydown', e=>{
 const API = 'https://script.google.com/macros/s/AKfycbxUFn4aL9aYwg3U0oP5ws6Om612tv5mroahiItBXjCt1-mZSwgeiFqD0ob_v0LcGgQH/exec';   /* 앱스 스크립트 웹 앱 주소(…/exec) */
 const AUTHKEY = 'cefr-vocab-auth-v1';
 const USE_SERVER = !!API && /github\.io$/.test(location.hostname);
-const SYNCKEYS = {hist:KEY, nb:NBKEY, known:KNKEY, seen:SEENKEY, days:DAYKEY};
+const SYNCKEYS = {hist:KEY, nb:NBKEY, known:KNKEY, seen:SEENKEY, days:DAYKEY, stats:STATKEY, badges:BADGEKEY};
 let syncT = null, syncBusy = false, syncAgain = false, signupMode = false;
+/* 반 목록: 필요하면 여기만 바꾸면 돼요 */
+const GRADES_N = [1,2,3], CLASS_N = 10;
+const CLASSES = GRADES_N.flatMap(g=>Array.from({length:CLASS_N}, (_,i)=>g + '-' + (i+1)));
+const clsOpts = () => '<option value="">반을 골라 주세요</option>' + GRADES_N.map(g=>`<optgroup label="${g}학년">` +
+  Array.from({length:CLASS_N}, (_,i)=>`<option value="${g}-${i+1}">${g}학년 ${i+1}반</option>`).join('') + '</optgroup>').join('');
+$('lg-cls').innerHTML = clsOpts(); $('lg-cls2').innerHTML = clsOpts();
+const clsLabel = c => c ? c.replace('-', '학년 ') + '반' : '';
 const getAuth = () => { const a = readJSON(AUTHKEY, null); return a && a.id && a.token ? a : null; };
 async function api(body){
   const r = await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body)});
@@ -1270,13 +1416,15 @@ async function sendResult(rec){
 function showAcct(){
   const a = USE_SERVER && getAuth();
   $('acct').hidden = !a;
-  if (a){ $('acct-id').textContent = a.id; }
+  if (a){ $('acct-id').textContent = a.id; $('acct-cls').textContent = clsLabel(a.cls); }
 }
 function setMode(su){
   signupMode = su;
   $('lg-kicker').textContent = su ? '처음 시작하기' : '로그인';
   $('lg-title').textContent = su ? '새 아이디 만들기' : '아이디로 들어가기';
   $('lg-pw2-wrap').hidden = !su;
+  $('lg-cls-wrap').hidden = !su;
+  $('lg-form').hidden = false; $('lg-clsstep').hidden = true;
   $('lg-go').textContent = su ? '아이디 만들고 시작하기' : '로그인';
   $('lg-switch-q').textContent = su ? '이미 아이디가 있어요?' : '처음이에요?';
   $('lg-switch').textContent = su ? '로그인하기' : '새 아이디 만들기';
@@ -1296,18 +1444,19 @@ async function submitLogin(e){
   msg.className = 'lgmsg';
   if (id.length < 2 || id.length > (signupMode ? 8 : 20) || /\s/.test(id)){ msg.textContent = LGERR.bad_id; return; }
   if (pw.length < 4){ msg.textContent = LGERR.bad_pw; return; }
+  if (signupMode && !$('lg-cls').value){ msg.textContent = '반을 골라 주세요.'; return; }
   if (signupMode && pw !== $('lg-pw2').value){ msg.textContent = '비밀번호 확인이 달라요. 다시 입력해 주세요.'; return; }
   const go = $('lg-go'); go.disabled = true; msg.className = 'lgmsg ok'; msg.textContent = '확인하는 중…';
   try {
-    const r = await api({action: signupMode ? 'signup' : 'login', id, pw});
+    const r = await api({action: signupMode ? 'signup' : 'login', id, pw, cls: $('lg-cls').value});
     if (!r.ok){ msg.className = 'lgmsg'; msg.textContent = LGERR[r.error] || '문제가 생겼어요. 잠시 뒤 다시 시도해 주세요.'; go.disabled = false; return; }
     const keepLocal = !r.data && hasLocal();     /* 서버에 기록이 없으면 이 기기 기록을 올려요 */
-    writeJSON(AUTHKEY, {id: r.id, token: r.token});
+    writeJSON(AUTHKEY, {id: r.id, token: r.token, cls: r.cls || ''});
     if (!keepLocal) applyData(r.data);
     $('lg-pw').value = ''; $('lg-pw2').value = '';
     go.disabled = false;
-    enterApp();
     if (keepLocal || signupMode) pushSync();
+    if (!r.cls) askCls(); else enterApp();
   } catch(err){
     msg.className = 'lgmsg'; msg.textContent = '서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; go.disabled = false;
   }
@@ -1319,19 +1468,118 @@ async function logout(){
   $('lg-id').value = '';
 }
 function enterApp(){ showAcct(); setSync(''); goHome(); }
+function askCls(){
+  show('v-login');
+  $('lg-kicker').textContent = '한 가지만 더'; $('lg-title').textContent = '내 반을 알려 주세요';
+  $('lg-form').hidden = true; $('lg-clsstep').hidden = false; $('lg-msg2').textContent = '';
+}
+$('lg-clsstep').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const a = getAuth(), c = $('lg-cls2').value, msg = $('lg-msg2');
+  if (!a) return forceLogin('');
+  if (!c){ msg.textContent = '반을 골라 주세요.'; return; }
+  $('lg-cls-go').disabled = true; msg.className = 'lgmsg ok'; msg.textContent = '저장하는 중…';
+  try {
+    const r = await api({action:'setcls', id:a.id, token:a.token, cls:c});
+    $('lg-cls-go').disabled = false;
+    if (!r.ok){ msg.className = 'lgmsg'; msg.textContent = '저장하지 못했어요. 다시 눌러 주세요.'; return; }
+    writeJSON(AUTHKEY, {...a, cls: r.cls}); setMode(false); enterApp();
+  } catch(err){ $('lg-cls-go').disabled = false; msg.className = 'lgmsg'; msg.textContent = '서버에 연결하지 못했어요. 다시 눌러 주세요.'; }
+});
 $('lg-form').addEventListener('submit', submitLogin);
 $('lg-switch').addEventListener('click', ()=>setMode(!signupMode));
 $('acct-out').addEventListener('click', logout);
 window.addEventListener('pagehide', ()=>{ if (syncT){ const a = getAuth(); if (a){ try { navigator.sendBeacon(API, new Blob([JSON.stringify({action:'save', id:a.id, token:a.token, data:collect()})], {type:'text/plain'})); } catch(e){} } } });
 
+/* ---------- 선생님 대시보드 ---------- */
+let TDATA = null, TPW = '', tcls = 'all';
+const TERR = {no_teacher_pw:'아직 선생님 비밀번호가 정해지지 않았어요. Apps Script의 스크립트 속성에 TEACHER_PW를 넣어 주세요.', wrong_pw:'비밀번호가 맞지 않아요.'};
+function openTeacher(){
+  if (!USE_SERVER){ show('v-teacher'); $('t-login').hidden = false; $('t-dash').hidden = true; $('t-msg').textContent = '선생님용 화면은 GitHub 주소에서만 쓸 수 있어요.'; return; }
+  show('v-teacher');
+  if (TDATA){ $('t-login').hidden = true; $('t-dash').hidden = false; renderTeacher(); }
+  else { $('t-login').hidden = false; $('t-dash').hidden = true; setTimeout(()=>{ try { $('t-pw').focus(); } catch(e){} }, 50); }
+}
+function leaveTeacher(){
+  try { history.replaceState(null, '', location.pathname + location.search); } catch(e){}
+  if (USE_SERVER && !getAuth()) show('v-login'); else goHome();
+}
+async function loadTeacher(pw){
+  const r = await api({action:'teacher', pw});
+  if (!r.ok) throw new Error(r.error);
+  TDATA = r; TPW = pw;
+}
+const runFrom = keys => {
+  const set = new Set(keys), t = new Date(); t.setHours(12,0,0,0);
+  if (!set.has(dkey(t))) t.setDate(t.getDate() - 1);
+  let n = 0; while (set.has(dkey(t))){ n++; t.setDate(t.getDate() - 1); } return n;
+};
+const ago = ms => { if (!ms) return '—'; const d = (Date.now() - ms) / 86400000; return d < 1 ? '오늘' : d < 2 ? '어제' : Math.floor(d) + '일 전'; };
+function renderTeacher(){
+  const all = TDATA.students.map(s=>{
+    const h = (s.hist || []).filter(x=>typeof x.est === 'number');
+    const latest = h[0], first = h[h.length-1];
+    return {...s, latest, est: latest ? latest.est : null, grow: latest && h.length > 1 ? latest.est - first.est : null, streak: runFrom(s.days || []), nbn: (s.nb || []).length, bn: (s.badges || []).length, tests: (s.hist || []).length};
+  });
+  const classes = [...new Set(all.map(s=>s.cls).filter(Boolean))].sort((a,b)=>a.localeCompare(b, 'ko', {numeric:true}));
+  $('t-cls').innerHTML = [['all','전체 ' + all.length]].concat(classes.map(c=>[c, clsLabel(c) + ' ' + all.filter(s=>s.cls === c).length]), all.some(s=>!s.cls) ? [['none','반 없음 ' + all.filter(s=>!s.cls).length]] : [])
+    .map(([v,l])=>`<button type="button" class="chip" data-tc="${esc(v)}" aria-pressed="${tcls === v}">${esc(l)}</button>`).join('');
+  const list = all.filter(s=>tcls === 'all' || (tcls === 'none' ? !s.cls : s.cls === tcls));
+  const tested = list.filter(s=>s.latest), week = list.filter(s=>Date.now() - s.seen < 7 * 86400000).length;
+  const avg = tested.length ? Math.round(tested.reduce((a,s)=>a + s.est, 0) / tested.length) : 0;
+  $('t-sum').innerHTML = [[list.length, '학생 수'], [week, '최근 7일 접속'], [tested.length, '진단 본 학생'], [avg ? avg.toLocaleString('ko-KR') : '—', '평균 추정 어휘 수'], [list.reduce((a,s)=>a + s.tests, 0), '진단 횟수 합계']]
+    .map(([v,l])=>`<div><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+  const LV = [['Pre-A1','P','var(--muted)'],['A1','A1',COLOR.A1],['A2','A2',COLOR.A2],['B1','B1',COLOR.B1],['B2','B2',COLOR.B2],['C1','C1',COLOR.C1],['C2','C2',COLOR.C2]];
+  const lvOf = s => String(s.latest.badge || '').startsWith('Pre') ? 'P' : baseOf(s.latest);
+  const cnt = LV.map(([,k])=>tested.filter(s=>lvOf(s) === k).length), mx = Math.max(1, ...cnt);
+  $('t-dist').innerHTML = tested.length ? LV.map(([l,,c],i)=>`<div><span>${l}</span><i style="--c:${c};width:${cnt[i] / mx * 100}%"></i><em>${cnt[i]}</em></div>`).join('') : '<p class="note">아직 진단을 마친 학생이 없어요.</p>';
+  const key = $('t-sort').value;
+  const val = {seen:s=>s.seen, est:s=>s.est ?? -1, grow:s=>s.grow ?? -1e9, known:s=>s.known, streak:s=>s.streak, badges:s=>s.bn};
+  const rows = list.slice().sort((a,b)=>key === 'id' ? a.id.localeCompare(b.id, 'ko') : val[key](b) - val[key](a));
+  $('t-rows').innerHTML = rows.length ? rows.map(s=>`<tr><td><b>${esc(s.id)}</b></td><td>${esc(clsLabel(s.cls) || '—')}</td><td>${s.latest ? esc(s.latest.badge) : '<span class="old">미응시</span>'}</td>` +
+    `<td class="n">${s.est != null ? s.est.toLocaleString('ko-KR') : '—'}</td><td class="n ${s.grow > 0 ? 'up' : ''}">${s.grow != null ? (s.grow > 0 ? '+' : '') + s.grow.toLocaleString('ko-KR') : '—'}</td>` +
+    `<td class="n">${s.tests}</td><td class="n">${s.known}</td><td class="n">${s.nbn}</td><td class="n">${s.streak ? s.streak + '일' : '—'}</td><td class="n">${s.bn}</td><td class="${Date.now() - s.seen > 7 * 86400000 ? 'old' : ''}">${ago(s.seen)}</td></tr>`).join('')
+    : '<tr><td colspan="11" class="old">학생이 없어요.</td></tr>';
+  const wc = new Map();
+  for (const s of list) for (const [w,lv,k] of (s.nb || [])){ const e = wc.get(w) || {w, lv, k, n:0}; e.n++; wc.set(w, e); }
+  const top = [...wc.values()].sort((a,b)=>b.n - a.n || a.w.localeCompare(b.w)).slice(0, 20);
+  $('t-wrong').innerHTML = top.length ? top.map(e=>`<li style="--c:${COLOR[e.lv] || 'var(--muted)'}"><span style="font:600 11.5px var(--mono);color:var(--c)">${esc(e.lv)}</span><div><b lang="en">${esc(e.w)}</b> <span>${esc(e.k)}</span></div><em>${e.n}명</em></li>`).join('') : '<li style="display:block;border:0" class="note">아직 오답 노트에 담긴 단어가 없어요.</li>';
+}
+$('t-form').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const pw = $('t-pw').value, msg = $('t-msg');
+  if (!USE_SERVER) return;
+  if (!pw){ msg.textContent = '비밀번호를 넣어 주세요.'; return; }
+  $('t-go').disabled = true; msg.className = 'lgmsg ok'; msg.textContent = '불러오는 중… 학생이 많으면 몇 초 걸려요.';
+  try { await loadTeacher(pw); $('t-pw').value = ''; msg.textContent = ''; $('t-login').hidden = true; $('t-dash').hidden = false; renderTeacher(); }
+  catch(err){ msg.className = 'lgmsg'; msg.textContent = TERR[err.message] || '불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; }
+  $('t-go').disabled = false;
+});
+$('t-reload').addEventListener('click', async e=>{
+  const b = e.currentTarget; b.disabled = true; b.textContent = '불러오는 중…';
+  try { await loadTeacher(TPW); renderTeacher(); } catch(err){ TDATA = null; openTeacher(); $('t-msg').textContent = TERR[err.message] || '불러오지 못했어요.'; }
+  b.disabled = false; b.textContent = '새로고침';
+});
+$('t-cls').addEventListener('click', e=>{ const b = e.target.closest('[data-tc]'); if (b){ tcls = b.dataset.tc; renderTeacher(); } });
+$('t-sort').addEventListener('change', renderTeacher);
+$('t-back').addEventListener('click', leaveTeacher);
+$('t-back2').addEventListener('click', leaveTeacher);
+$('lg-teacher').addEventListener('click', e=>{ e.preventDefault(); openTeacher(); });
+window.addEventListener('hashchange', ()=>{ if (location.hash === '#teacher') openTeacher(); });
+
 async function boot(){
+  if (location.hash === '#teacher'){ openTeacher(); return; }
   if (!USE_SERVER){ renderHist($('hist-start')); renderNB(); return; }
   const a = getAuth();
   if (!a){ show('v-login'); return; }
   enterApp();
   try {
     const r = await api({action:'load', id:a.id, token:a.token});
-    if (r.ok){ if (r.data) applyData(r.data); else if (hasLocal()) pushSync(); if (!$('v-start').hidden) goHome(); }
+    if (r.ok){
+      if (r.data) applyData(r.data); else if (hasLocal()) pushSync();
+      writeJSON(AUTHKEY, {...a, cls: r.cls || ''}); showAcct();
+      if (!r.cls) askCls(); else if (!$('v-start').hidden) goHome();
+    }
     else if (r.error === 'auth') forceLogin('로그인 정보가 바뀌었어요. 다시 로그인해 주세요.');
   } catch(e){ setSync('오프라인 · 기록은 이 기기에 남아 있어요'); }
 }

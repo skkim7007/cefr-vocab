@@ -145,6 +145,9 @@ h1.hero-t em{font-style:normal;background:var(--spec) 0 92%/100% .3em no-repeat;
 .acct .sync{font:500 12px var(--mono)}
 .lgform select{font:500 17px var(--body);padding:13px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--text);width:100%}
 .tlink{margin-top:34px;font-size:13px}
+.lgfield{display:grid;gap:7px}
+.lgl{font:600 14px var(--body)}
+.clsrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tlink a{color:var(--muted)}
 /* 배지 */
 .badges{margin-top:40px}
@@ -190,9 +193,9 @@ h1.hero-t em{font-style:normal;background:var(--spec) 0 92%/100% .3em no-repeat;
   <p class="lead" id="lg-lead">로그인하면 진단 기록, 오답 노트, 외운 단어가 저장돼서 어느 크롬북에서든 이어서 할 수 있어요.</p>
   <div class="warn" role="note"><b>꼭 읽어 주세요.</b> 여기서 만드는 아이디와 비밀번호는 선생님의 구글 시트에 저장되고, 선생님이 관리해요. <b>평소에 쓰는 아이디나 비밀번호(구글·게임·SNS 등)는 절대 쓰지 마세요.</b> 이 앱에서만 쓸 새 비밀번호를 만들어 주세요.</div>
   <form class="lgform" id="lg-form" autocomplete="off" novalidate>
+    <div class="lgfield" id="lg-cls-wrap" hidden><span class="lgl">학년 · 반</span><div class="clsrow"><select id="lg-g" aria-label="학년"></select><select id="lg-c" aria-label="반"></select></div></div>
     <label>아이디<input id="lg-id" type="text" inputmode="text" autocapitalize="off" spellcheck="false" maxlength="8" placeholder="예: 귀여운달팽이"><span class="lghint">나만 기억하기 쉬운 별명으로 만들어 주세요. 띄어쓰기 없이 2~8자로 써요.</span></label>
     <label>비밀번호<input id="lg-pw" type="password" maxlength="30" autocomplete="new-password" placeholder="4자 이상"></label>
-    <label id="lg-cls-wrap" hidden>반<select id="lg-cls"></select></label>
     <label id="lg-pw2-wrap" hidden>비밀번호 확인<input id="lg-pw2" type="password" maxlength="30" autocomplete="new-password" placeholder="한 번 더 입력"></label>
     <div class="lgmsg" id="lg-msg" aria-live="polite"></div>
     <div class="row"><button class="btn" id="lg-go" type="submit">로그인</button></div>
@@ -200,7 +203,7 @@ h1.hero-t em{font-style:normal;background:var(--spec) 0 92%/100% .3em no-repeat;
     <p class="lghint">비밀번호를 잊어버렸으면 선생님께 말씀드리세요. 선생님이 초기화해 줄 수 있어요.</p>
   </form>
   <form class="lgform" id="lg-clsstep" hidden novalidate>
-    <label>내 반을 골라 주세요<select id="lg-cls2"></select></label>
+    <div class="lgfield"><span class="lgl">내 학년 · 반을 골라 주세요</span><div class="clsrow"><select id="lg-g2" aria-label="학년"></select><select id="lg-c2" aria-label="반"></select></div></div>
     <div class="lgmsg" id="lg-msg2" aria-live="polite"></div>
     <div class="row"><button class="btn" id="lg-cls-go" type="submit">반 저장하고 시작하기</button></div>
   </form>
@@ -1374,9 +1377,10 @@ let syncT = null, syncBusy = false, syncAgain = false, signupMode = false;
 /* 반 목록: 필요하면 여기만 바꾸면 돼요 */
 const GRADES_N = [1,2,3], CLASS_N = 10;
 const CLASSES = GRADES_N.flatMap(g=>Array.from({length:CLASS_N}, (_,i)=>g + '-' + (i+1)));
-const clsOpts = () => '<option value="">반을 골라 주세요</option>' + GRADES_N.map(g=>`<optgroup label="${g}학년">` +
-  Array.from({length:CLASS_N}, (_,i)=>`<option value="${g}-${i+1}">${g}학년 ${i+1}반</option>`).join('') + '</optgroup>').join('');
-$('lg-cls').innerHTML = clsOpts(); $('lg-cls2').innerHTML = clsOpts();
+const gOpts = '<option value="">학년</option>' + GRADES_N.map(g=>`<option value="${g}">${g}학년</option>`).join('');
+const cOpts = '<option value="">반</option>' + Array.from({length:CLASS_N}, (_,i)=>`<option value="${i+1}">${i+1}반</option>`).join('');
+$('lg-g').innerHTML = gOpts; $('lg-c').innerHTML = cOpts; $('lg-g2').innerHTML = gOpts; $('lg-c2').innerHTML = cOpts;
+const getCls = (g, c) => $(g).value && $(c).value ? $(g).value + '-' + $(c).value : '';
 const clsLabel = c => c ? c.replace('-', '학년 ') + '반' : '';
 const getAuth = () => { const a = readJSON(AUTHKEY, null); return a && a.id && a.token ? a : null; };
 async function api(body){
@@ -1444,11 +1448,11 @@ async function submitLogin(e){
   msg.className = 'lgmsg';
   if (id.length < 2 || id.length > (signupMode ? 8 : 20) || /\s/.test(id)){ msg.textContent = LGERR.bad_id; return; }
   if (pw.length < 4){ msg.textContent = LGERR.bad_pw; return; }
-  if (signupMode && !$('lg-cls').value){ msg.textContent = '반을 골라 주세요.'; return; }
+  if (signupMode && !getCls('lg-g','lg-c')){ msg.textContent = '학년과 반을 골라 주세요.'; return; }
   if (signupMode && pw !== $('lg-pw2').value){ msg.textContent = '비밀번호 확인이 달라요. 다시 입력해 주세요.'; return; }
   const go = $('lg-go'); go.disabled = true; msg.className = 'lgmsg ok'; msg.textContent = '확인하는 중…';
   try {
-    const r = await api({action: signupMode ? 'signup' : 'login', id, pw, cls: $('lg-cls').value});
+    const r = await api({action: signupMode ? 'signup' : 'login', id, pw, cls: getCls('lg-g','lg-c')});
     if (!r.ok){ msg.className = 'lgmsg'; msg.textContent = LGERR[r.error] || '문제가 생겼어요. 잠시 뒤 다시 시도해 주세요.'; go.disabled = false; return; }
     const keepLocal = !r.data && hasLocal();     /* 서버에 기록이 없으면 이 기기 기록을 올려요 */
     writeJSON(AUTHKEY, {id: r.id, token: r.token, cls: r.cls || ''});
@@ -1475,9 +1479,9 @@ function askCls(){
 }
 $('lg-clsstep').addEventListener('submit', async e=>{
   e.preventDefault();
-  const a = getAuth(), c = $('lg-cls2').value, msg = $('lg-msg2');
+  const a = getAuth(), c = getCls('lg-g2','lg-c2'), msg = $('lg-msg2');
   if (!a) return forceLogin('');
-  if (!c){ msg.textContent = '반을 골라 주세요.'; return; }
+  if (!c){ msg.textContent = '학년과 반을 골라 주세요.'; return; }
   $('lg-cls-go').disabled = true; msg.className = 'lgmsg ok'; msg.textContent = '저장하는 중…';
   try {
     const r = await api({action:'setcls', id:a.id, token:a.token, cls:c});

@@ -139,7 +139,8 @@ h1.hero-t em{font-style:normal;background:var(--spec) 0 92%/100% .3em no-repeat;
 .warn b{color:var(--c-b2)}
 .lgmsg{min-height:22px;font-size:14.5px;color:var(--c-b2)}
 .lgmsg.ok{color:var(--muted)}
-.lgswitch{margin-top:6px;font-size:14.5px;color:var(--muted)}
+.lgswitch{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:10px;padding:14px 16px;border-radius:14px;border:1.5px dashed var(--line);font-size:15px;color:var(--text)}
+.lgswitch #lg-switch{border-color:var(--text)}
 .acct{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:-6px 0 22px;font-size:13.5px;color:var(--muted)}
 .acct b{color:var(--text)}
 .acct .sync{font:500 12px var(--mono)}
@@ -199,7 +200,7 @@ h1.hero-t em{font-style:normal;background:var(--spec) 0 92%/100% .3em no-repeat;
     <label id="lg-pw2-wrap" hidden>비밀번호 확인<input id="lg-pw2" type="password" maxlength="30" autocomplete="new-password" placeholder="한 번 더 입력"></label>
     <div class="lgmsg" id="lg-msg" aria-live="polite"></div>
     <div class="row"><button class="btn" id="lg-go" type="submit">로그인</button></div>
-    <p class="lgswitch" id="lg-switch-wrap"><span id="lg-switch-q">처음이에요?</span> <button type="button" class="link" id="lg-switch">새 아이디 만들기</button></p>
+    <p class="lgswitch" id="lg-switch-wrap"><span id="lg-switch-q">처음이에요?</span> <button type="button" class="btn ghost small" id="lg-switch">새 아이디 만들기</button></p>
     <p class="lghint">비밀번호를 잊어버렸으면 선생님께 말씀드리세요. 선생님이 초기화해 줄 수 있어요.</p>
   </form>
   <form class="lgform" id="lg-clsstep" hidden novalidate>
@@ -1491,6 +1492,9 @@ $('lg-clsstep').addEventListener('submit', async e=>{
   } catch(err){ $('lg-cls-go').disabled = false; msg.className = 'lgmsg'; msg.textContent = '서버에 연결하지 못했어요. 다시 눌러 주세요.'; }
 });
 $('lg-form').addEventListener('submit', submitLogin);
+/* 아이디에는 띄어쓰기를 아예 넣을 수 없게 해요 */
+$('lg-id').addEventListener('keydown', e=>{ if (e.key === ' ') e.preventDefault(); });
+$('lg-id').addEventListener('input', e=>{ const v = e.target.value, n = v.replace(/\s+/g, ''); if (v !== n){ const p = e.target.selectionStart - (v.length - n.length); e.target.value = n; try { e.target.setSelectionRange(p, p); } catch(err){} } });
 $('lg-switch').addEventListener('click', ()=>setMode(!signupMode));
 $('acct-out').addEventListener('click', logout);
 window.addEventListener('pagehide', ()=>{ if (syncT){ const a = getAuth(); if (a){ try { navigator.sendBeacon(API, new Blob([JSON.stringify({action:'save', id:a.id, token:a.token, data:collect()})], {type:'text/plain'})); } catch(e){} } } });

@@ -181,12 +181,17 @@ h1.hero-t em{font-style:normal;background:var(--spec) 0 92%/100% .3em no-repeat;
 .tbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
 .tbar select{font:500 14px var(--body);padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--text)}
 .tscroll{overflow-x:auto;margin-bottom:30px}
-.ttable{width:100%;border-collapse:collapse;font-size:13.5px;min-width:720px}
+.ttable{width:100%;border-collapse:collapse;font-size:13.5px;min-width:980px}
 .ttable th{font:600 11.5px var(--mono);letter-spacing:.06em;color:var(--muted);text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 .ttable td{padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 .ttable td.n{font-family:var(--mono);text-align:right}
 .ttable .up{color:var(--c-a1)}
 .ttable .old{color:var(--muted)}
+.ttable .spk{vertical-align:middle}
+.tman{display:flex;gap:10px}
+.tman .link{font-size:12.5px}
+.tman .link.danger{color:var(--c-b2)}
+.tman .link[data-armed]{font-weight:700}
 .twrong{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 18px}
 .twrong li{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
 .twrong li b{font-weight:700}
@@ -232,8 +237,9 @@ h1.hero-t em{font-style:normal;background:var(--spec) 0 92%/100% .3em no-repeat;
     <div class="tsum" id="t-sum"></div>
     <h3 class="label">등급 분포 (최근 진단 기준)</h3>
     <div class="dist" id="t-dist"></div>
-    <div class="tbar"><h3 class="label" style="margin:0">학생별 현황</h3><select id="t-sort" aria-label="정렬"><option value="seen">최근 접속 순</option><option value="est">추정 어휘 수 순</option><option value="grow">어휘 증가 순</option><option value="known">외운 단어 순</option><option value="streak">연속 학습 순</option><option value="badges">배지 순</option><option value="id">별명 순</option></select></div>
-    <div class="tscroll"><table class="ttable"><thead><tr><th>별명</th><th>반</th><th>최근 등급</th><th>추정 어휘 수</th><th>첫 진단 대비</th><th>진단</th><th>외운 단어</th><th>오답</th><th>연속 학습</th><th>배지</th><th>마지막 접속</th></tr></thead><tbody id="t-rows"></tbody></table></div>
+    <div class="tbar"><h3 class="label" style="margin:0">학생별 현황</h3><select id="t-sort" aria-label="정렬"><option value="seen">최근 접속 순</option><option value="est">추정 어휘 수 순</option><option value="best">최고 기록 순</option><option value="grow">어휘 증가 순</option><option value="known">외운 단어 순</option><option value="streak">연속 학습 순</option><option value="badges">배지 순</option><option value="id">별명 순</option></select></div>
+    <p class="note" id="t-note" aria-live="polite" style="min-height:20px;margin:0 0 8px"></p>
+    <div class="tscroll"><table class="ttable"><thead><tr><th>별명</th><th>반</th><th>최근 등급</th><th>추정 어휘 수</th><th>최고 기록</th><th>진단 추이</th><th>첫 진단 대비</th><th>진단</th><th>외운 단어</th><th>오답</th><th>연속 학습</th><th>배지</th><th>마지막 접속</th><th>관리</th></tr></thead><tbody id="t-rows"></tbody></table></div>
     <h3 class="label">많이 틀린 단어 TOP 20 <span style="text-transform:none;letter-spacing:0">(오답 노트에 담긴 학생 수)</span></h3>
     <ul class="twrong" id="t-wrong"></ul>
   </div>
@@ -654,6 +660,7 @@ const show = v => {
   $('tabs').hidden = !t;
   document.querySelectorAll('#tabs button').forEach(b=>{ if (b.dataset.tab === t) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   window.scrollTo(0,0);
+  if (typeof onShow === 'function') onShow(v);
 };
 
 let Q = [], A = [], cur = 0, last = null, quizKind = 'test', rvItems = [], revMode = 'result', nbFilter = 'all', studyBase = null;
@@ -1265,6 +1272,7 @@ function gNext(){
   if (gi + 1 < G.length){ gi++; renderG(); } else endGame();
 }
 function endGame(){
+  setTimeout(()=>{ if (typeof flushSync === 'function') flushSync(); }, 300);
   clearTimeout(gtimer);
   const n = G.length, ok = gans.filter(Boolean).length, rate = ok / n;
   const stars = rate >= 0.9 ? 3 : rate >= 0.6 ? 2 : 1;
@@ -1401,21 +1409,26 @@ function applyData(d){
 }
 function hasLocal(){ return Object.values(SYNCKEYS).some(key=>{ try { return localStorage.getItem(key) !== null; } catch(e){ return false; } }); }
 function setSync(t){ const el = $('acct-sync'); if (el) el.textContent = t; }
+/* 저장 횟수 줄이기: 바뀐 내용은 모아 두었다가 세트·진단이 끝날 때, 화면을 옮길 때, 길어도 1분마다 한 번 저장해요 */
+let dirty = false;
 function queueSync(key){
   if (!USE_SERVER || !getAuth() || !Object.values(SYNCKEYS).includes(key)) return;
-  setSync('저장 중…');
-  clearTimeout(syncT); syncT = setTimeout(pushSync, 1500);
+  dirty = true; setSync('저장 대기 중');
+  if (!syncT) syncT = setTimeout(pushSync, 60000);
 }
+function flushSync(){ if (dirty && !syncBusy) pushSync(); }
+function onShow(v){ if (['v-start','v-result','v-rev','v-study','v-teacher'].includes(v)) flushSync(); }
 async function pushSync(){
   const a = getAuth(); if (!a) return;
   if (syncBusy){ syncAgain = true; return; }
-  syncBusy = true; clearTimeout(syncT); syncT = null;
+  syncBusy = true; clearTimeout(syncT); syncT = null; dirty = false;
+  setSync('저장 중…');
   try {
     const r = await api({action:'save', id:a.id, token:a.token, data:collect()});
-    if (r.ok) setSync('저장됨');
+    if (r.ok) setSync(dirty ? '저장 대기 중' : '저장됨');
     else if (r.error === 'auth') { setSync(''); forceLogin('로그인 정보가 바뀌었어요. 다시 로그인해 주세요.'); }
-    else setSync('저장 실패 · 잠시 뒤 다시 시도해요');
-  } catch(e){ setSync('인터넷 연결을 확인해 주세요 · 기록은 이 기기에 남아 있어요'); syncT = setTimeout(pushSync, 15000); }
+    else { dirty = true; setSync('저장 실패 · 잠시 뒤 다시 시도해요'); syncT = setTimeout(pushSync, 20000 + Math.random() * 20000); }
+  } catch(e){ dirty = true; setSync('인터넷 연결을 확인해 주세요 · 기록은 이 기기에 남아 있어요'); syncT = setTimeout(pushSync, 20000 + Math.random() * 20000); }
   syncBusy = false;
   if (syncAgain){ syncAgain = false; pushSync(); }
 }
@@ -1452,7 +1465,7 @@ function forceLogin(msg){
   if (msg){ $('lg-msg').textContent = msg; }
 }
 const LGERR = {bad_id:'아이디는 띄어쓰기 없이 2~8자로 만들어 주세요.', bad_pw:'비밀번호는 4~30자로 만들어 주세요.', exists:'이미 있는 아이디예요. 다른 아이디를 쓰거나, 내 아이디라면 로그인해 주세요.',
-  no_user:'없는 아이디예요. 철자를 확인하거나 새 아이디를 만들어 주세요.', wrong_pw:'비밀번호가 맞지 않아요. 잊어버렸으면 선생님께 말씀드리세요.', busy:'사람이 많아서 잠시 막혔어요. 조금 뒤 다시 눌러 주세요.'};
+  no_user:'없는 아이디예요. 철자를 확인하거나 새 아이디를 만들어 주세요.', wrong_pw:'비밀번호가 맞지 않아요. 잊어버렸으면 선생님께 말씀드리세요.', busy:'사람이 많아서 잠시 막혔어요. 조금 뒤 다시 눌러 주세요.', locked:'비밀번호를 여러 번 틀려서 10분 동안 로그인할 수 없어요. 잠시 뒤 다시 하거나 선생님께 말씀드리세요.'};
 async function submitLogin(e){
   e.preventDefault();
   const id = $('lg-id').value.trim(), pw = $('lg-pw').value, msg = $('lg-msg');
@@ -1464,7 +1477,7 @@ async function submitLogin(e){
   const go = $('lg-go'); go.disabled = true; msg.className = 'lgmsg ok'; msg.textContent = '확인하는 중…';
   try {
     const r = await api({action: signupMode ? 'signup' : 'login', id, pw, cls: getCls('lg-g','lg-c')});
-    if (!r.ok){ msg.className = 'lgmsg'; msg.textContent = LGERR[r.error] || '문제가 생겼어요. 잠시 뒤 다시 시도해 주세요.'; go.disabled = false; return; }
+    if (!r.ok){ msg.className = 'lgmsg'; msg.textContent = (LGERR[r.error] || '문제가 생겼어요. 잠시 뒤 다시 시도해 주세요.') + (r.error === 'wrong_pw' && r.left ? ` (${r.left}번 더 틀리면 10분 동안 잠겨요)` : ''); go.disabled = false; return; }
     const keepLocal = !r.data && hasLocal();     /* 서버에 기록이 없으면 이 기기 기록을 올려요 */
     try { localStorage.removeItem(GUESTKEY); } catch(e){}
     writeJSON(AUTHKEY, {id: r.id, token: r.token, cls: r.cls || ''});
@@ -1478,7 +1491,7 @@ async function submitLogin(e){
   }
 }
 async function logout(){
-  if (syncT || syncBusy){ setSync('저장 중…'); await pushSync(); }
+  if (dirty || syncBusy){ await pushSync(); }
   applyData(null);
   forceLogin('');
   $('lg-id').value = '';
@@ -1509,11 +1522,13 @@ $('lg-id').addEventListener('input', e=>{ const v = e.target.value, n = v.replac
 $('lg-switch').addEventListener('click', ()=>setMode(!signupMode));
 $('acct-out').addEventListener('click', ()=>{ if (isGuest()) guestToLogin(); else logout(); });
 $('lg-guest').addEventListener('click', startGuest);
-window.addEventListener('pagehide', ()=>{ if (syncT){ const a = getAuth(); if (a){ try { navigator.sendBeacon(API, new Blob([JSON.stringify({action:'save', id:a.id, token:a.token, data:collect()})], {type:'text/plain'})); } catch(e){} } } });
+function beaconSave(){ if (!dirty) return; const a = getAuth(); if (!a) return; try { navigator.sendBeacon(API, new Blob([JSON.stringify({action:'save', id:a.id, token:a.token, data:collect()})], {type:'text/plain'})); dirty = false; } catch(e){} }
+window.addEventListener('pagehide', beaconSave);
+document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState === 'hidden') beaconSave(); });
 
 /* ---------- 선생님 대시보드 ---------- */
 let TDATA = null, TPW = '', tcls = 'all';
-const TERR = {no_teacher_pw:'아직 선생님 비밀번호가 정해지지 않았어요. Apps Script의 스크립트 속성에 TEACHER_PW를 넣어 주세요.', wrong_pw:'비밀번호가 맞지 않아요.'};
+const TERR = {locked:'비밀번호를 여러 번 틀려서 10분 동안 잠겼어요. 잠시 뒤 다시 해 주세요.', no_user:'이미 없는 학생이에요. 새로고침해 주세요.', no_teacher_pw:'아직 선생님 비밀번호가 정해지지 않았어요. Apps Script의 스크립트 속성에 TEACHER_PW를 넣어 주세요.', wrong_pw:'비밀번호가 맞지 않아요.'};
 function openTeacher(){
   if (!USE_SERVER){ show('v-teacher'); $('t-login').hidden = false; $('t-dash').hidden = true; $('t-msg').textContent = '선생님용 화면은 GitHub 주소에서만 쓸 수 있어요.'; return; }
   show('v-teacher');
@@ -1535,11 +1550,21 @@ const runFrom = keys => {
   let n = 0; while (set.has(dkey(t))){ n++; t.setDate(t.getDate() - 1); } return n;
 };
 const ago = ms => { if (!ms) return '—'; const d = (Date.now() - ms) / 86400000; return d < 1 ? '오늘' : d < 2 ? '어제' : Math.floor(d) + '일 전'; };
+/* 진단 추이: 오래된 것 → 최근, 작은 선 그래프 */
+function spark(h){
+  const r = (h || []).slice().reverse();
+  if (r.length < 2) return r.length ? '<span class="old">1회</span>' : '—';
+  const W = 74, H = 22, lo = Math.min(...r.map(x=>x.est)), hi = Math.max(...r.map(x=>x.est)), span = Math.max(1, hi - lo);
+  const pts = r.map((x,i)=>`${(2 + i * (W - 4) / (r.length - 1)).toFixed(1)},${(H - 3 - (x.est - lo) / span * (H - 6)).toFixed(1)}`).join(' ');
+  const up = r[r.length-1].est >= r[0].est;
+  return `<svg class="spk" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="진단 ${r.length}회 추이"><polyline points="${pts}" fill="none" stroke="${up ? 'var(--c-a1)' : 'var(--c-b2)'}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="old"> ${r.length}회</span>`;
+}
 function renderTeacher(){
   const all = TDATA.students.map(s=>{
     const h = (s.hist || []).filter(x=>typeof x.est === 'number');
     const latest = h[0], first = h[h.length-1];
-    return {...s, latest, est: latest ? latest.est : null, grow: latest && h.length > 1 ? latest.est - first.est : null, streak: runFrom(s.days || []), nbn: (s.nb || []).length, bn: (s.badges || []).length, tests: (s.hist || []).length};
+    const best = h.reduce((m,x)=>!m || x.est > m.est ? x : m, null);
+    return {...s, latest, best, h, est: latest ? latest.est : null, grow: latest && h.length > 1 ? latest.est - first.est : null, streak: runFrom(s.days || []), nbn: (s.nb || []).length, bn: (s.badges || []).length, tests: (s.hist || []).length};
   });
   const classes = [...new Set(all.map(s=>s.cls).filter(Boolean))].sort((a,b)=>a.localeCompare(b, 'ko', {numeric:true}));
   $('t-cls').innerHTML = [['all','전체 ' + all.length]].concat(classes.map(c=>[c, clsLabel(c) + ' ' + all.filter(s=>s.cls === c).length]), all.some(s=>!s.cls) ? [['none','반 없음 ' + all.filter(s=>!s.cls).length]] : [])
@@ -1554,12 +1579,15 @@ function renderTeacher(){
   const cnt = LV.map(([,k])=>tested.filter(s=>lvOf(s) === k).length), mx = Math.max(1, ...cnt);
   $('t-dist').innerHTML = tested.length ? LV.map(([l,,c],i)=>`<div><span>${l}</span><i style="--c:${c};width:${cnt[i] / mx * 100}%"></i><em>${cnt[i]}</em></div>`).join('') : '<p class="note">아직 진단을 마친 학생이 없어요.</p>';
   const key = $('t-sort').value;
-  const val = {seen:s=>s.seen, est:s=>s.est ?? -1, grow:s=>s.grow ?? -1e9, known:s=>s.known, streak:s=>s.streak, badges:s=>s.bn};
+  const val = {best:s=>s.best ? s.best.est : -1, seen:s=>s.seen, est:s=>s.est ?? -1, grow:s=>s.grow ?? -1e9, known:s=>s.known, streak:s=>s.streak, badges:s=>s.bn};
   const rows = list.slice().sort((a,b)=>key === 'id' ? a.id.localeCompare(b.id, 'ko') : val[key](b) - val[key](a));
   $('t-rows').innerHTML = rows.length ? rows.map(s=>`<tr><td><b>${esc(s.id)}</b></td><td>${esc(clsLabel(s.cls) || '—')}</td><td>${s.latest ? esc(s.latest.badge) : '<span class="old">미응시</span>'}</td>` +
-    `<td class="n">${s.est != null ? s.est.toLocaleString('ko-KR') : '—'}</td><td class="n ${s.grow > 0 ? 'up' : ''}">${s.grow != null ? (s.grow > 0 ? '+' : '') + s.grow.toLocaleString('ko-KR') : '—'}</td>` +
-    `<td class="n">${s.tests}</td><td class="n">${s.known}</td><td class="n">${s.nbn}</td><td class="n">${s.streak ? s.streak + '일' : '—'}</td><td class="n">${s.bn}</td><td class="${Date.now() - s.seen > 7 * 86400000 ? 'old' : ''}">${ago(s.seen)}</td></tr>`).join('')
-    : '<tr><td colspan="11" class="old">학생이 없어요.</td></tr>';
+    `<td class="n">${s.est != null ? s.est.toLocaleString('ko-KR') : '—'}</td>` +
+    `<td class="n">${s.best ? `${s.best.est.toLocaleString('ko-KR')} <span class="old">${esc(s.best.badge)}</span>` : '—'}</td><td>${spark(s.h)}</td>` +
+    `<td class="n ${s.grow > 0 ? 'up' : ''}">${s.grow != null ? (s.grow > 0 ? '+' : '') + s.grow.toLocaleString('ko-KR') : '—'}</td>` +
+    `<td class="n">${s.tests}</td><td class="n">${s.known}</td><td class="n">${s.nbn}</td><td class="n">${s.streak ? s.streak + '일' : '—'}</td><td class="n">${s.bn}</td><td class="${Date.now() - s.seen > 7 * 86400000 ? 'old' : ''}">${ago(s.seen)}</td>` +
+    `<td><div class="tman"><button type="button" class="link" data-tm="reset" data-id="${esc(s.id)}">비번 초기화</button><button type="button" class="link danger" data-tm="delete" data-id="${esc(s.id)}">삭제</button></div></td></tr>`).join('')
+    : '<tr><td colspan="14" class="old">학생이 없어요.</td></tr>';
   const wc = new Map();
   for (const s of list) for (const [w,lv,k] of (s.nb || [])){ const e = wc.get(w) || {w, lv, k, n:0}; e.n++; wc.set(w, e); }
   const top = [...wc.values()].sort((a,b)=>b.n - a.n || a.w.localeCompare(b.w)).slice(0, 20);
@@ -1582,6 +1610,25 @@ $('t-reload').addEventListener('click', async e=>{
 });
 $('t-cls').addEventListener('click', e=>{ const b = e.target.closest('[data-tc]'); if (b){ tcls = b.dataset.tc; renderTeacher(); } });
 $('t-sort').addEventListener('change', renderTeacher);
+/* 학생 관리: 한 번 더 눌러야 실행돼요 */
+$('t-rows').addEventListener('click', async e=>{
+  const b = e.target.closest('[data-tm]'); if (!b) return;
+  const what = b.dataset.tm, id = b.dataset.id;
+  if (!b.dataset.armed){
+    b.dataset.armed = '1'; b._o = b.textContent;
+    b.textContent = what === 'reset' ? '한 번 더 누르면 초기화' : '한 번 더 누르면 삭제(되돌릴 수 없음)';
+    setTimeout(()=>{ if (b.isConnected && b.dataset.armed){ delete b.dataset.armed; b.textContent = b._o; } }, 4000);
+    return;
+  }
+  b.disabled = true; b.textContent = '처리 중…';
+  try {
+    const r = await api({action: what === 'reset' ? 'treset' : 'tdelete', pw: TPW, id});
+    if (!r.ok) throw new Error(r.error);
+    if (what === 'delete') TDATA.students = TDATA.students.filter(s=>s.id !== id);
+    renderTeacher();
+    $('t-note').textContent = what === 'reset' ? `${id} 학생의 비밀번호를 초기화했어요. 다음에 로그인할 때 입력하는 비밀번호가 새 비밀번호가 돼요.` : `${id} 학생을 삭제했어요.`;
+  } catch(err){ b.disabled = false; b.textContent = b._o; delete b.dataset.armed; $('t-note').textContent = TERR[err.message] || '처리하지 못했어요. 다시 눌러 주세요.'; }
+});
 $('t-back').addEventListener('click', leaveTeacher);
 $('t-back2').addEventListener('click', leaveTeacher);
 $('lg-teacher').addEventListener('click', e=>{ e.preventDefault(); openTeacher(); });

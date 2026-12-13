@@ -56,6 +56,8 @@ function doPost(e) {
       case 'result': return out(result(req));
       case 'setcls': return out(setcls(req));
       case 'teacher': return out(teacher(req));
+      case 'treset': return out(tmanage(req, 'reset'));
+      case 'tdelete': return out(tmanage(req, 'delete'));
       default: return out({ ok: false, error: 'bad_request' });
     }
   } catch (err) {
@@ -78,8 +80,16 @@ function signup(req) {
   return { ok: true, id: id, token: token, cls: cls, data: null };
 }
 
+/* 비밀번호를 5번 틀리면 10분 동안 그 아이디로 로그인할 수 없어요 */
+const LOCK_MAX = 5, LOCK_SEC = 600;
+function failKey(k) { return 'fail_' + String(k).toLowerCase(); }
+function isLocked(k) { return Number(CacheService.getScriptCache().get(failKey(k)) || 0) >= LOCK_MAX; }
+function addFail(k) { const c = CacheService.getScriptCache(), n = Number(c.get(failKey(k)) || 0) + 1; c.put(failKey(k), String(n), LOCK_SEC); return n; }
+function clearFail(k) { CacheService.getScriptCache().remove(failKey(k)); }
+
 function login(req) {
   const id = cleanId(req.id), pw = String(req.pw || '');
+  if (id && isLocked(id)) return { ok: false, error: 'locked' };
   const sh = users(), row = findRow(sh, id);
   if (!row) return { ok: false, error: 'no_user' };
   const v = sh.getRange(row, 1, 1, USER_HEAD.length).getValues()[0];
@@ -90,8 +100,10 @@ function login(req) {
     salt = Utilities.getUuid();
     sh.getRange(row, C.hash + 1, 1, 2).setValues([[hash(salt, pw), salt]]);
   } else if (hash(salt, pw) !== v[C.hash]) {
-    return { ok: false, error: 'wrong_pw' };
+    const n = addFail(id);
+    return n >= LOCK_MAX ? { ok: false, error: 'locked' } : { ok: false, error: 'wrong_pw', left: LOCK_MAX - n };
   }
+  clearFail(id);
   // 여러 기기에서 함께 쓸 수 있게, 이미 있는 토큰은 그대로 써요.
   let token = v[C.token];
   if (!token) { token = Utilities.getUuid(); sh.getRange(row, C.token + 1).setValue(token); }
@@ -142,10 +154,27 @@ function setcls(req) {
 }
 
 /* 선생님 대시보드: 반 전체 현황 */
-function teacher(req) {
+function teacherAuth(req) {
   const pw = PropertiesService.getScriptProperties().getProperty('TEACHER_PW');
   if (!pw) return { ok: false, error: 'no_teacher_pw' };
-  if (String(req.pw || '') !== pw) return { ok: false, error: 'wrong_pw' };
+  if (isLocked('#teacher')) return { ok: false, error: 'locked' };
+  if (String(req.pw || '') !== pw) { addFail('#teacher'); return { ok: false, error: 'wrong_pw' }; }
+  clearFail('#teacher');
+  return { ok: true };
+}
+
+/* 대시보드에서 학생 비밀번호 초기화 · 삭제 */
+function tmanage(req, what) {
+  const t = teacherAuth(req); if (!t.ok) return t;
+  const sh = users(), row = findRow(sh, cleanId(req.id));
+  if (!row) return { ok: false, error: 'no_user' };
+  if (what === 'reset') { sh.getRange(row, C.hash + 1, 1, 2).setValues([['', '']]); clearFail(req.id); }
+  else sh.deleteRow(row);
+  return { ok: true };
+}
+
+function teacher(req) {
+  const t = teacherAuth(req); if (!t.ok) return t;
   const sh = users(), n = sh.getLastRow();
   const rows = n < 2 ? [] : sh.getRange(2, 1, n - 1, USER_HEAD.length).getValues();
   const students = rows.filter(v => v[C.id]).map(v => {
